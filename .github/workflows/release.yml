@@ -1,0 +1,48 @@
+# Builds the Windows app and publishes it. It runs when the version in package.json is new.
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: v
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if gh release view "v$v" >/dev/null 2>&1; then echo "new=false" >> $GITHUB_OUTPUT; else echo "new=true" >> $GITHUB_OUTPUT; fi
+      - if: steps.v.outputs.new == 'true'
+        run: npm ci
+      - if: steps.v.outputs.new == 'true'
+        run: npm test
+      - if: steps.v.outputs.new == 'true'
+        shell: bash
+        run: |
+          node -e "const f=require('fs'),p=require('./package.json'),[owner,repo]=process.env.GITHUB_REPOSITORY.split('/');p.build.publish={provider:'github',owner,repo,releaseType:'release'};f.writeFileSync('package.json',JSON.stringify(p,null,2))"
+          npx electron-builder --win nsis --x64 --publish never
+      # Install it on real Windows and make sure it opens. A version that fails here is never published.
+      - if: steps.v.outputs.new == 'true'
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem dist/Forgeboard-Setup-*.exe)[0].FullName
+          $p = Start-Process $setup '/S' -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "Installer failed: $($p.ExitCode)" }
+          $exe = "$env:LOCALAPPDATA/Programs/forgeboard/Forgeboard.exe"
+          if (!(Test-Path $exe)) { throw 'The app was not installed' }
+          $env:FORGEBOARD_DATA = "$env:RUNNER_TEMP/fb"
+          Start-Process $exe
+          Start-Sleep 25
+          if (!(Get-Process Forgeboard -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Forgeboard')) { throw 'The app did not open its window' }
+          Stop-Process -Name Forgeboard -Force
+      - if: steps.v.outputs.new == 'true'
+        run: npx electron-builder --win nsis --x64 --publish always
+        env: { GH_TOKEN: "${{ github.token }}" }

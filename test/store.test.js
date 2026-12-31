@@ -1,0 +1,7 @@
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), { Store } = require('../store');
+const make = () => new Store(fs.mkdtempSync(path.join(os.tmpdir(), 'fb-')));
+test('saves, loads and deletes', () => { const s = make(); s.set('games/a1', { t: 'Hi é' }); assert.deepEqual(s.all().docs, { 'games/a1': { t: 'Hi é' } }); s.del('games/a1'); assert.deepEqual(s.all().docs, {}); });
+test('refuses keys outside the data folder', () => { const s = make(); for (const k of ['games/../../x', 'other/a', 'games/a/b', 'games\\a']) assert.throws(() => s.set(k, {})); assert.equal(s.image('../data/x.png'), null); });
+test('a damaged file is set aside and the rest still loads', () => { const s = make(); s.set('games/a', { ok: 1 }); fs.writeFileSync(path.join(s.data, 'games__b.json'), '{bad'); const r = s.all(); assert.deepEqual(Object.keys(r.docs), ['games/a']); assert.equal(r.broken.length, 1); assert.ok(fs.readdirSync(s.data).some(f => f.includes('.broken-'))); });
+test('backup and restore', () => { const s = make(); s.set('games/a', { n: 1 }); const b = s.backup('t'); s.set('games/a', { n: 2 }); s.set('games/c', {}); s.restore(b); assert.deepEqual(s.all().docs, { 'games/a': { n: 1 } }); assert.ok(s.list().some(x => x.includes('before restore'))); });
+test('images', () => { const s = make(), id = s.addImage(Buffer.from('x'), 'image/png'); assert.ok(s.image(id)); assert.throws(() => s.addImage(Buffer.from('x'), 'text/html')); });

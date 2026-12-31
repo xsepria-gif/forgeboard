@@ -1,1 +1,23 @@
-# forgeboard
+# Forgeboard
+
+A Windows app that plans a game one system at a time. It works offline, and boards are saved only on your PC.
+
+**Download:** get the newest `Forgeboard-Setup` file from Releases. The app updates itself when it opens.
+
+## Making a new version
+1. Change the code. The screens are in `ui/`, saving is in `store.js`, windows and updates are in `main.js`.
+2. Run `npm test`.
+3. Raise `version` in `package.json` and push to `main`.
+
+GitHub then builds the app, installs and opens it on Windows as a check, and publishes it. Every installed copy picks it up the next time it opens.
+
+## Rules to keep
+- Saved boards must always open in newer versions. Never rename the keys in `store.js`.
+- Files from other people go through `safe()` in `ui/app.js` before use.
+- No boards, API keys or design docs belong in this repository.
+
+## Stages
+1. Done: app, saving, backups, game files, updates.
+2. Reading design docs without AI, with built-in system packs.
+3. Claude connection.
+4. ChatGPT connection.
