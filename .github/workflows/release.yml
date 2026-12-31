@@ -37,6 +37,8 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}", V: "${{ steps.v.outputs.v }}" }
         run: |
           $ErrorActionPreference = 'Stop'
+          npm install -g @openai/codex@0.180.0; if ($LASTEXITCODE -ne 0) { throw 'Could not get Codex' }
+          $env:CODEX_HOME = "$env:USERPROFILE/.codex-check"; New-Item -ItemType Directory -Force $env:CODEX_HOME | Out-Null
           $setup = (Resolve-Path "dist/Forgeboard-Setup-$env:V.exe").Path
           function Setup($file, $arguments) { $p = Start-Process $file $arguments -PassThru -Wait; if ($p.ExitCode -ne 0) { throw "Setup failed: $($p.ExitCode)" } }
           function Entries { @(Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*' | Where-Object DisplayName -like 'Forgeboard*') }
@@ -47,13 +49,16 @@ jobs:
             $n = (Entries).Count; if ($n -ne 1) { throw "Expected one installed copy, found $n" }
             $env:FORGEBOARD_DATA = "$env:RUNNER_TEMP/fb"
             New-Item -ItemType Directory -Force $env:FORGEBOARD_DATA | Out-Null
-            Set-Content "$env:FORGEBOARD_DATA/app.json" '{"claude":true}'
+            Set-Content "$env:FORGEBOARD_DATA/app.json" '{"claude":true,"chatgpt":true}'
             Start-Process $exe; Start-Sleep 20
             if (!(Get-Process Forgeboard -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Forgeboard')) { throw 'The app did not open its window' }
             $addon = Join-Path (Split-Path $exe) 'resources/Forgeboard-for-Claude.mcpb'
             if (!(Test-Path $addon)) { throw 'The Claude add-on is missing' }
             Remove-Item -Recurse -Force addon -ErrorAction SilentlyContinue; Copy-Item $addon addon.zip; Expand-Archive addon.zip addon -Force
             node tools/check-addon.js addon/server/index.js; if ($LASTEXITCODE -ne 0) { throw 'Claude could not reach the app' }
+            $env:FB_EXE = (Resolve-Path $exe).Path
+            node -e "const p=require('path'),x=process.env.FB_EXE;require('./chatgpt').add({exe:x,args:[p.join(p.dirname(x),'resources','chatgpt','index.js')],data:p.resolve(process.env.FORGEBOARD_DATA)})"; if ($LASTEXITCODE -ne 0) { throw 'Could not write the ChatGPT settings' }
+            node tools/check-codex.js codex; if ($LASTEXITCODE -ne 0) { throw 'ChatGPT could not reach the app' }
             Stop-Process -Name Forgeboard -Force; Start-Sleep 2; Write-Host "OK: $exe $got"
           }
           $normal = "$env:LOCALAPPDATA/Programs/forgeboard/Forgeboard.exe"
@@ -71,6 +76,8 @@ jobs:
           $dir = 'C:\My Tools\Forgeboard'
           Setup $setup "/S /D=$dir"
           Check "$dir\Forgeboard.exe"
+          $env:ELECTRON_RUN_AS_NODE = '1'; $held = Start-Process "$dir\Forgeboard.exe" '-e "setInterval(()=>{},1000)"' -PassThru; $env:ELECTRON_RUN_AS_NODE = $null
+          Start-Sleep 3; if ($held.HasExited) { throw 'Background mode did not stay open' }
           Setup $setup '--updated /S'
           Check "$dir\Forgeboard.exe"
           if (Test-Path $normal) { throw 'The update moved the app to the normal folder' }

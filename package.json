@@ -1,7 +1,7 @@
 {
   "name": "forgeboard",
   "productName": "Forgeboard",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Plan any game one system at a time.",
   "author": "Forgeboard",
   "private": true,
@@ -13,13 +13,14 @@
     "addon": "node -e \"require('fs').copyFileSync('claude/tools.js','claude/server/tools.js');require('fs').copyFileSync('build/icon.png','claude/icon.png')\" && mcpb pack claude build/Forgeboard-for-Claude.mcpb"
   },
   "dependencies": {
-    "electron-updater": "^6.8.0"
+    "electron-updater": "^6.8.0",
+    "smol-toml": "^1.9.1"
   },
   "devDependencies": {
+    "@anthropic-ai/mcpb": "2.1.2",
     "@fontsource/rubik": "^6.0.1",
     "electron": "45.8.3",
-    "electron-builder": "26.18.0",
-    "@anthropic-ai/mcpb": "2.1.2"
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "app.forgeboard.desktop",
@@ -28,6 +29,7 @@
       "main.js",
       "store.js",
       "bridge.js",
+      "chatgpt.js",
       "preload.js",
       "claude/tools.js",
       "ui/**/*",
@@ -55,6 +57,10 @@
       {
         "from": "build/Forgeboard-for-Claude.mcpb",
         "to": "Forgeboard-for-Claude.mcpb"
+      },
+      {
+        "from": "claude/server",
+        "to": "chatgpt"
       }
     ]
   }

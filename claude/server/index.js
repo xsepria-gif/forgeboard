@@ -1,13 +1,14 @@
-// Runs inside the Claude desktop app and passes requests to Forgeboard on this PC. It never goes online and never opens board files itself.
+// Started by the Claude or ChatGPT app and passes requests to Forgeboard on this PC. It never goes online and never opens board files itself.
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http'), local = require('./tools.js');
 const home = process.env.FORGEBOARD_DATA || (process.platform === 'win32' ? path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Forgeboard') : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'Forgeboard'));
-const OFF = 'Forgeboard is not reachable. Ask the person to open Forgeboard on this PC and check that the Claude switch on its Home screen is on. Then try again.';
+const OFF = `Forgeboard is not reachable. Ask the person to open Forgeboard on this PC and check that the ${process.env.FORGEBOARD_CLIENT === 'chatgpt' ? 'ChatGPT' : 'Claude'} switch on its Home screen is on. Then try again.`;
+const WHO = process.env.FORGEBOARD_CLIENT === 'chatgpt' ? 'chatgpt' : 'claude';
 let known = JSON.stringify(local.tools);
 const send = m => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n');
 function call(route, body, ms) {
   return new Promise((ok, no) => {
     let c; try { c = JSON.parse(fs.readFileSync(path.join(home, 'claude.json'), 'utf8')); } catch (e) { return no(Error(OFF)); }
-    const data = Buffer.from(JSON.stringify(body || {})), r = http.request({ socketPath: c.pipe, path: route, method: 'POST', headers: { 'content-type': 'application/json', 'content-length': data.length, authorization: 'Bearer ' + c.token } }, s => { let t = ''; s.setEncoding('utf8'); s.on('data', x => t += x); s.on('end', () => { let j = {}; try { j = JSON.parse(t); } catch (e) {} s.statusCode === 200 ? ok(j) : no(Error(j.error || OFF)); }); });
+    const data = Buffer.from(JSON.stringify(body || {})), r = http.request({ socketPath: c.pipe, path: route, method: 'POST', headers: { 'content-type': 'application/json', 'content-length': data.length, authorization: 'Bearer ' + c.token, 'x-forgeboard-client': WHO } }, s => { let t = ''; s.setEncoding('utf8'); s.on('data', x => t += x); s.on('end', () => { let j = {}; try { j = JSON.parse(t); } catch (e) {} s.statusCode === 200 ? ok(j) : no(Error(j.error || OFF)); }); });
     r.setTimeout(ms || 55000, () => r.destroy(Error('Forgeboard took too long to answer. Try again.'))); r.on('error', e => no(/took too long/.test(e.message) ? e : Error(OFF))); r.end(data);
   });
 }

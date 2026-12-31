@@ -1,5 +1,5 @@
 const { clipboard, app, BrowserWindow, ipcMain, dialog, shell, protocol, net, Menu } = require('electron');
-const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url'), { Store } = require('./store'), { Bridge } = require('./bridge'), claude = require('./claude/tools');
+const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url'), { Store } = require('./store'), { Bridge } = require('./bridge'), claude = require('./claude/tools'), gpt = require('./chatgpt');
 
 app.setAppUserModelId('app.forgeboard.desktop');
 if (process.env.FORGEBOARD_DATA) app.setPath('userData', process.env.FORGEBOARD_DATA);
@@ -77,18 +77,22 @@ app.whenReady().then(async () => {
   savePrefs({ version: app.getVersion() });
   if (setupUpdater()) { await openSplash(); let skip; const skipped = new Promise(r => skip = r); ipcMain.once('skip-update', () => skip('skip')); const r = await Promise.race([updateNow(9000), skipped]); if (r === true) { await after(700); updater.quitAndInstall(true, true); return; } }
   openMain();
-  if (readPrefs().claude) bridge().start().catch(() => {});
+  if (readPrefs().claude || readPrefs().chatgpt) bridge().start().catch(() => {});
 });
 app.on('will-quit', () => link?.stop());
 
-/* ---------- the Claude add-on talks to the page through here ---------- */
+/* ---------- Claude and ChatGPT talk to the page through here ---------- */
 let link = null, asks = new Map(), askN = 0;
-const bridge = () => link ||= new Bridge(app.getPath('userData'), (tool, args) => new Promise((ok, no) => {
+const bridge = () => link ||= new Bridge(app.getPath('userData'), (tool, args, who) => new Promise((ok, no) => {
   if (!win || win.isDestroyed()) return no(Error('Forgeboard is still starting. Try again in a moment.'));
   const n = ++askN, t = setTimeout(() => { asks.delete(n); no(Error('Forgeboard did not answer in time. Try again.')); }, 50000);
-  asks.set(n, r => { clearTimeout(t); asks.delete(n); ok(r); }); win.webContents.send('ask', n, tool, args);
-}), () => claude.tools);
+  asks.set(n, r => { clearTimeout(t); asks.delete(n); ok(r); }); win.webContents.send('ask', n, tool, args, who);
+}), () => claude.tools, who => !!readPrefs()[who]);
 const addonFile = () => app.isPackaged ? path.join(process.resourcesPath, 'Forgeboard-for-Claude.mcpb') : path.join(__dirname, 'build', 'Forgeboard-for-Claude.mcpb');
+
+// ChatGPT starts Forgeboard's own program in a small background mode, so nothing else has to be installed.
+const gptOpts = () => ({ exe: process.execPath, args: [app.isPackaged ? path.join(process.resourcesPath, 'chatgpt', 'index.js') : path.join(__dirname, 'claude', 'server', 'index.js')], data: app.getPath('userData') });
+const links = () => { const P = readPrefs(); return { claude: !!P.claude, chatgpt: !!P.chatgpt, gpt: gpt.look(gptOpts()) }; };
 
 /* ---------- what the page is allowed to ask for ---------- */
 const own = e => { if (!e.senderFrame?.url.startsWith('forge://app/')) throw Error('Not allowed'); };
@@ -99,8 +103,14 @@ on('del', k => store.del(k));
 on('image-add', (bytes, type) => store.addImage(Buffer.from(bytes), type));
 on('image-get', id => { const f = store.image(id); return f ? fs.readFileSync(f) : null; });
 on('reply', (n, r) => { asks.get(n)?.({ text: String(r?.text ?? ''), error: !!r?.error }); });
-on('link-state', () => ({ on: !!readPrefs().claude }));
-on('link', async v => { if (v) await bridge().start(); else link?.stop(); savePrefs({ claude: !!v }); return { on: !!v }; });
+on('link-state', links);
+on('link', async (who, v) => {
+  if (!['claude', 'chatgpt'].includes(who)) throw Error('Not allowed');
+  if (v) { if (who === 'chatgpt') gpt.add(gptOpts()); savePrefs({ [who]: true }); await bridge().start(); return links(); }
+  savePrefs({ [who]: false }); const P = readPrefs(); if (!P.claude && !P.chatgpt) link?.stop();
+  let note = ''; if (who === 'chatgpt') try { gpt.remove(); } catch (e) { note = e.message; }
+  return { ...links(), note };
+});
 on('addon', async open => { const f = addonFile(); if (!open) { shell.showItemInFolder(f); return; } clipboard.writeText(f); });
 on('backup', label => store.backup(String(label)));
 on('notice', () => { if (win && !win.isFocused()) win.flashFrame(true); });
