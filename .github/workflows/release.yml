@@ -33,17 +33,40 @@ jobs:
       # Install it on real Windows and make sure it opens. A version that fails here is never published.
       - if: steps.v.outputs.new == 'true'
         shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}", V: "${{ steps.v.outputs.v }}" }
         run: |
-          $setup = (Get-ChildItem dist/Forgeboard-Setup-*.exe)[0].FullName
-          $p = Start-Process $setup '/S' -PassThru -Wait
-          if ($p.ExitCode -ne 0) { throw "Installer failed: $($p.ExitCode)" }
-          $exe = "$env:LOCALAPPDATA/Programs/forgeboard/Forgeboard.exe"
-          if (!(Test-Path $exe)) { throw 'The app was not installed' }
-          $env:FORGEBOARD_DATA = "$env:RUNNER_TEMP/fb"
-          Start-Process $exe
-          Start-Sleep 25
-          if (!(Get-Process Forgeboard -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Forgeboard')) { throw 'The app did not open its window' }
-          Stop-Process -Name Forgeboard -Force
+          $ErrorActionPreference = 'Stop'
+          $setup = (Resolve-Path "dist/Forgeboard-Setup-$env:V.exe").Path
+          function Setup($file, $arguments) { $p = Start-Process $file $arguments -PassThru -Wait; if ($p.ExitCode -ne 0) { throw "Setup failed: $($p.ExitCode)" } }
+          function Entries { @(Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*' | Where-Object DisplayName -like 'Forgeboard*') }
+          function Check($exe) {
+            if (!(Test-Path $exe)) { throw "Missing: $exe" }
+            $got = (Get-Item $exe).VersionInfo.ProductVersion
+            if (!$got.StartsWith($env:V)) { throw "Wrong version $got in $exe" }
+            $n = (Entries).Count; if ($n -ne 1) { throw "Expected one installed copy, found $n" }
+            $env:FORGEBOARD_DATA = "$env:RUNNER_TEMP/fb"
+            Start-Process $exe; Start-Sleep 20
+            if (!(Get-Process Forgeboard -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Forgeboard')) { throw 'The app did not open its window' }
+            Stop-Process -Name Forgeboard -Force; Start-Sleep 2; Write-Host "OK: $exe $got"
+          }
+          $normal = "$env:LOCALAPPDATA/Programs/forgeboard/Forgeboard.exe"
+          Write-Host '1. Update the version people have now'
+          gh release download --repo $env:GITHUB_REPOSITORY --pattern '*Setup*.exe' --dir old
+          Setup (Resolve-Path (Get-ChildItem old/*.exe)[0]).Path '/S'
+          Setup $setup '--updated /S'
+          Check $normal
+          Write-Host '2. Uninstall'
+          Setup "$env:LOCALAPPDATA/Programs/forgeboard/Uninstall Forgeboard.exe" '/S'
+          for ($i = 0; $i -lt 30 -and (Test-Path $normal); $i++) { Start-Sleep 1 }
+          if (Test-Path $normal) { throw 'Uninstall left the app behind' }
+          Start-Sleep 3
+          Write-Host '3. Install into a chosen folder, then update it there'
+          $dir = 'C:\My Tools\Forgeboard'
+          Setup $setup "/S /D=$dir"
+          Check "$dir\Forgeboard.exe"
+          Setup $setup '--updated /S'
+          Check "$dir\Forgeboard.exe"
+          if (Test-Path $normal) { throw 'The update moved the app to the normal folder' }
       # Publish the exact files that were just tested. They stay private until every one is uploaded.
       - if: steps.v.outputs.new == 'true'
         shell: bash

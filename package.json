@@ -1,7 +1,7 @@
 {
   "name": "forgeboard",
   "productName": "Forgeboard",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Plan any game one system at a time.",
   "author": "Forgeboard",
   "private": true,
@@ -34,13 +34,17 @@
       "icon": "build/icon.ico"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Forgeboard",
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Forgeboard-Setup-${version}.${ext}"
+      "artifactName": "Forgeboard-Setup-${version}.${ext}",
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": false,
+      "runAfterFinish": true,
+      "include": "build/installer.nsh"
     },
     "publish": null
   }
