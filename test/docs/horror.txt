@@ -1,0 +1,38 @@
+HOLLOW PINES
+
+A co-op horror game for 1 to 4 players. You are park rangers who must survive five nights in a forest while something hunts you by sound.
+
+SANITY
+Every player has 100 sanity. It drops by 2 every second in the dark. Standing near a campfire restores 5 per second. At 0 sanity the Warden always knows where you are.
+
+THE WARDEN
+The Warden is a tall creature made of antlers and radio wire.
+- Walks at 3 m/s
+- Runs at 6 m/s when it hears a noise
+- Cannot open locked doors
+- Gives up after 20 seconds without sound
+Should it be able to climb the watch towers?
+
+THE FIVE NIGHTS
+Night 1: Learn the forest. The Warden only watches.
+Night 2: The radio starts to lie.
+Night 3: Power fails.
+Night 4: One player is replaced.
+Night 5: Reach the helicopter.
+
+WALKIE-TALKIES
+Players talk with walkie-talkies. The Warden can hear them too.
+- Battery lasts 3 minutes
+- Batteries are found in cabins
+- Static gets louder when the Warden is close
+
+HIDING
+Players can hide in lockers, under beds and in bushes. Holding your breath uses stamina.
+
+ENDINGS
+Escape: everyone reaches the helicopter.
+The Deal: one player stays behind.
+Trapped: nobody makes it. We are not sure if this one should be secret.
+
+There will be no weapons in the game.
+The save system is TBD.

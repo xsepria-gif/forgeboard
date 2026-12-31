@@ -18,6 +18,6 @@ GitHub then builds the app, installs and opens it on Windows as a check, and pub
 
 ## Stages
 1. Done: app, saving, backups, game files, updates.
-2. Reading design docs without AI, with built-in system packs.
+2. Done: reading design docs without AI. Rules are in `ui/reader.js`, system packs in `tools/packs.txt` (run `node tools/build-packs.js` after editing).
 3. Claude connection.
 4. ChatGPT connection.

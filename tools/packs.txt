@@ -1,0 +1,560 @@
+@setup|Project setup|0|code|box||project structure|folder structure|architecture
+W: The empty project every other system goes into.
+T: code 1 Create a new, empty project just for this game | code 1 Set up folders for code, art, sound and data | code 1.5 Make one starting script that loads systems in a fixed order | art .5 Make a plain test scene
+K: Run it. Every system reports that it started, with no errors.
+A: Is this a new, empty project? | Which devices should it run on? | Are any add-ons or templates already installed? | Do you use GitHub or another backup? | Who else will work on it? | Do you have naming rules you want kept? | How many players can play at once?
+R: A system starts before something it needs > start them in a listed order and print each one | One broken system stops the rest > break one on purpose | The wrong project gets edited > read back the project name first | Test objects stay in the finished game > keep them in one named folder | No backup exists when something breaks > restore an older copy once | A setting works on your PC only > open the project on another device
+C: The current recommended project layout for this engine
+X: Any real gameplay | Final art
+@saving|Saving and loading|0|code|save|setup|sav(?:e|es|ed|ing)|load(?:ing)? (?:game|data|progress)|persist\w*|data ?store\w*|checkpoints?|player data
+W: Player progress that survives closing the game.
+T: design .5 List everything that must be saved | code 2 Load it safely when the game or player starts | code 1.5 Save automatically and on exit | code 1 Add a version number so old saves still open | ui .5 Show when a save works or fails
+K: Change something, quit and return. It is still there, and a damaged save never wipes good progress.
+A: What exactly gets saved? | When does it save: all the time, at checkpoints or by hand? | How many save slots? | What does a brand-new player start with? | What should players see if loading fails? | Can players delete their save? | Should saves move between devices? | Will test saves be wiped before launch?
+R: A blank save overwrites real progress > force a failed load and check nothing is written | The game closes in the middle of saving > quit during a save | An update breaks old saves > load a save from the last version | Saving too often causes stutter or hits limits > watch it for ten minutes | Something important is never saved > change every value once and reload | Two sessions write the same save > open the game twice
+C: Size and speed limits for saving in this engine
+X: Leaderboards and trading | Changing what the saved things mean
+@movement|Player movement|0|code|person|setup|movement|walk(?:ing)?|run(?:ning)?|sprint\w*|jump\w*|dash\w*|dodge\w*|roll(?:s|ing)?|controller
+W: How the player moves, and how good it feels.
+T: code 2 Add walking and turning | code 1 Add jump, run or dodge if the game needs them | code 1 Handle slopes, steps and edges | art 1.5 Add idle, walk and jump animations | sound .5 Add footsteps
+K: Run a small test course with every move. Nothing feels late, slippery or stuck.
+A: Is it 2D or 3D, and from which view? | How fast should walking and running be? | Can players jump, dash, climb, crouch or swim? | Does moving use stamina? | Can players change direction in the air? | What happens after a long fall? | Should it feel heavy and realistic, or quick and snappy? | Which game has movement you like?
+R: Speed changes with frame rate > compare a slow and a fast device | Players get stuck on small edges > walk along every wall | Players slide or bounce on slopes > test steep and gentle ones | A move lets players leave the map > try to escape the test area | A button press is missed > press jump just before landing | Animations do not match the speed > watch the feet
+C: How this engine handles movement and collisions
+X: Combat | Vehicles
+@camera|Camera|0|code|eye|movement|camera|first[- ]person|third[- ]person|top[- ]down|side[- ]scroll\w*|isometric|over[- ]the[- ]shoulder
+W: What the player sees, without fighting them.
+T: code 1.5 Follow the player smoothly | code 1 Add turning, zoom or limits | code 1 Stop it from going through walls | ui .5 Add sensitivity and invert settings
+K: Move everywhere in the test scene. The player is always visible and nobody feels sick.
+A: Which view does the game use? | Can the player turn or zoom it? | How far away is it? | What happens near walls? | Should it shake, and can that be turned off? | Does it change in fights or menus? | How should it work with touch or a controller?
+R: The camera shows the inside of walls > back into every corner | It jitters while moving > watch a slow walk closely | Shake or fast turning makes people sick > offer an off switch | Players cannot see a danger behind them > test in a fight | It gets stuck after a cutscene or death > interrupt both | Settings are forgotten > restart the game
+C: Built-in camera tools before writing a new one
+X: Movement speed | Cutscenes
+@input|Controls|0|code|gear|setup|controls?|key ?bind\w*|keyboard|gamepad|joystick|touch(?:screen)?|rebind\w*
+W: Every button, on every device you support.
+T: design .5 List every action and its button | code 1.5 Read actions by name instead of by key | ui 1.5 Let players change their buttons | ui 1 Show the right button picture for each device
+K: Finish a short test using only each supported device.
+A: Which devices do you support? | What does each button do? | Can players change them? | Which actions can be held or double-tapped? | What happens if a controller disconnects? | Are there actions that need two hands or fast tapping? | Should menus work without a mouse?
+R: Two actions share one button > list them all and compare | Typing in chat moves the player > type every letter | Touch buttons cover the action > play on a small phone | A player removes a needed button and is stuck > add a reset | Held buttons stay on after losing focus > switch windows while running | Prompts show the wrong device > swap device mid-game
+C: How this engine handles several devices at once
+X: The meaning of each action
+@hud|Screen and HUD|0|ui|ui|setup|hud|heads[- ]up|user interface|ui|interface|health bar|crosshair
+W: The important information, always easy to read.
+T: design .5 Choose what must always be visible | ui 2 Build it so it fits every screen | code 1 Update it only when something changes | ui 1 Add clear feedback for gains and losses
+K: Play on the smallest and widest screens. Nothing is cut off or too small.
+A: What must always be on screen? | What can hide until it is needed? | What style should it have? | What is the smallest screen you support? | Can players hide or resize it? | Which numbers need short forms such as 1.2K? | What should flash or animate? | Is text ever over a busy background?
+R: Text is cut off on some screens > test the smallest and widest | Notches or edges cover things > use safe areas | Numbers on screen differ from the real ones > compare after many changes | Too much information hides the game > cover it and see what is missed | Color is the only signal > view it in grey | Updating every frame slows the game > measure it
+C: Safe area and scaling rules for each device
+X: Full menus | Game balance
+@menu|Menus and settings|0|ui|gear|hud,saving|main menu|title screen|settings|options menu|pause
+W: Starting, pausing and changing settings.
+T: ui 1.5 Build the title and pause screens | ui 1.5 Add volume, graphics and control settings | code 1 Save every setting | sound .5 Add button sounds
+K: Change every setting, restart, and find them all kept.
+A: What is on the first screen? | Which settings do players need? | Does pausing stop the game, also online? | Is there a credits page? | Can players quit from anywhere? | What happens to unsaved progress on quit? | Which languages are planned?
+R: Players get trapped in a menu > press back on every screen | The game keeps running while paused > pause in danger | A setting looks changed but does nothing > test each one | Quitting loses progress > quit at the worst moment | Controllers cannot reach a button > use only a controller | A bad graphics setting makes the game unusable > add a timed undo
+C: Which settings the engine already saves by itself
+X: The in-game HUD
+@economy|Money and currency|0|code|coin|saving,hud|currenc\w+|coins?|gold|money|cash|gems?|credits|tokens?|economy
+W: One place that is allowed to give or take money.
+T: design 1 List every way to earn and spend | code 1.5 Add give, spend and check functions | ui 1 Show the balance and changes | sound .5 Add an earning sound
+K: Give money and watch it update. Spending more than you have is refused.
+A: What are the currencies, and what is each for? | How much does a new player have? | How is each one earned? | What is it spent on? | Is there a maximum? | How are large numbers shown? | Can currencies be exchanged? | How much should a normal player earn in ten minutes?
+R: Money goes below zero > spend twice at the same moment | A reward is paid twice > repeat the action fast and reload | Players find one easy way to get rich > time every way to earn | Prices become meaningless later > compare early and late income | Rounding slowly creates or loses money > add tiny amounts thousands of times | Money is lost on a crash > earn, then force quit
+C: How large a number can get before it loses exact digits
+X: Shops | Real-money purchases
+@levels|XP and levels|0|code|star|saving,hud|xp|experience points?|level(?:s|ing)?[- ]up|leveling|player levels?|exp
+W: Getting stronger by playing.
+T: design 1 Plan how much XP each level needs | code 1.5 Give XP and level up correctly | ui 1 Show progress to the next level | art 1 Add a level-up moment | sound .5 Add a level-up sound
+K: Give enough XP for five levels at once. Every level and reward arrives exactly once.
+A: How much XP do levels 2, 10 and 50 need? | Is there a highest level? | What does a level give? | What gives XP? | Can levels be lost or reset? | How long should level 10 take? | What happens to extra XP at the top? | Do levels unlock anything?
+R: A big reward skips levels and their prizes > give a huge amount | Later levels take forever > work out hours per level | Players farm the easiest thing > time XP per minute everywhere | Changing the curve breaks old players > load an older save | Level bonuses are applied twice > reload five times | The bar and number disagree > compare at the exact limit
+C: The full XP curve in a table before coding
+X: Skill trees | Prices
+@health|Health and defeat|1|code|heart|movement,hud|health|hp|hit ?points?|death|respawn\w*|lives|damage|heal(?:ing)?|defeat
+W: Getting hurt, healing, losing and trying again.
+T: code 1.5 Add health, damage and healing | ui 1 Show health clearly | code 1.5 Handle defeat and coming back | art 1 Add hurt and defeat effects | sound .5 Add hurt and heal sounds
+K: Take damage from every source, die, and return without losing anything you should keep.
+A: How much health does the player have? | Does it come back by itself? | What heals it? | What happens at zero? | Where do you come back, and how fast? | What is lost on defeat? | Is there a moment of safety after a hit? | Is there armor or shields?
+R: One attack hits many times > count hits from one swing | The player dies twice at once > take two deadly hits together | Coming back lands in danger > return while enemies wait | Healing passes the maximum > heal at full | Damage still counts in menus or scenes > open them while hurt | Players cannot tell why they died > ask someone watching
+C: The order damage, armor and healing are worked out
+X: Enemy behavior | Weapons
+@melee|Close combat|1|code|sword|health|melee|sword\w*|combat|attacks?|combos?|parry\w*|block(?:ing)?|fight(?:ing|s)?
+W: Hitting things up close, with weight and good timing.
+T: code 2 Add one attack with a start, hit and end | code 1.5 Check hits fairly | art 2 Animate the attack and the reaction | code 1 Add combos, blocking or dodging if planned | sound 1 Add swing and hit sounds
+K: Fight a training dummy. Every hit that looks like it landed counts once.
+A: How many different attacks are there? | Are there combos? | Can players block, parry or dodge? | Can attacks be cancelled? | How far does each reach? | Can one swing hit several targets? | Does attacking use stamina? | How strong should hits feel: shake, pause, knockback?
+R: One swing hits the same target many times > count the damage numbers | Hits land without touching > slow the game down and watch | Pressing fast skips the wait > tap as quickly as you can | Players get stuck in an attack > get hit in the middle of one | Targets get locked and can never act > fight the weakest enemy nonstop | Timing changes on slow devices > compare two devices
+C: The best way to check hits in this engine
+X: Enemy decisions | Loot
+@ranged|Shooting and projectiles|1|code|bolt|health,camera|shoot\w*|guns?|bullets?|projectiles?|ammo\w*|bows?|reload\w*|aim(?:ing)?|rifles?|pistols?
+W: Attacks that travel, from aiming to impact.
+T: code 2 Add aiming and firing | code 1.5 Work out what gets hit | code 1 Add ammo and reloading if planned | art 1.5 Add muzzle, trail and impact effects | sound 1 Add fire, reload and hit sounds
+K: Hit targets near, far and moving. The shot goes where the aim points.
+A: Do shots hit instantly or travel? | Do they drop or spread? | Is there ammo, and how do you get more? | How fast can each weapon fire? | Do headshots or weak spots count? | Can shots go through things? | Can you hurt teammates or yourself? | Is there help with aiming on touch or controller?
+R: Fast shots pass through thin things > fire at a thin wall up close | The shot misses the crosshair > test right next to a wall | Hundreds of shots slow the game > fire everything for a minute | Reloading can be skipped > switch weapons mid-reload | Shots go through walls and hurt people > fire from behind cover | Recoil or flashes bother players > offer a lower setting
+C: Whether this engine should use rays or moving objects for shots
+X: Enemy aim | Weapon shop
+@enemies|Enemies|1|code|skull|health|enem(?:y|ies)|monsters?|mobs?|zombies?|creatures?|ai behaviou?r|npc ai|villains?|hunters?|hunts?|hunted|chases?|chased|gives up|hears? (?:you|a|the)|wanders?|stalk\w*
+W: Things that notice you, chase you and can be beaten.
+T: design 1 Describe one enemy: sight, speed, attack, weakness | code 2.5 Make it wander, notice, chase and give up | code 1.5 Give it a fair attack with a warning | art 2 Model and animate it | sound 1 Add idle, alert and attack sounds
+K: Get noticed, escape, fight and win. It never freezes or attacks through walls.
+A: What types are there, and what makes each different? | How do they notice the player? | When do they give up? | How much health and damage do they have? | How many can be active at once? | Where and when do they appear? | Do they work together? | What do they drop? | Can they open doors, climb or swim?
+R: They get stuck on walls or each other > watch ten for five minutes | They see through walls > hide behind cover | They attack with no warning > ask a new player what hit them | Too many slow the game > double the planned number | Players find a safe spot and beat them easily > look for one | They appear on top of the player > stand on every spawn point | They forget to stop after the player dies > die mid-chase
+C: The pathfinding tools in this engine and their limits
+X: Bosses | Loot chances
+@boss|Boss fights|2|code|skull|enemies|boss(?:es)?|raid boss|final fight
+W: A big fight with clear attacks, stages and a reward.
+T: design 1 Plan the attacks, stages and weak moments | art 3 Model and animate the boss | code 3 Build each attack with a warning | ui 1 Add a boss health bar | code 1 Give the reward once | sound 1 Add music and attack sounds
+K: Win by learning the attacks, and lose by ignoring them. Every helper gets one reward.
+A: How long should the fight last? | What are the attacks, and how is each warned? | How many stages are there? | What happens when the player loses? | Can it be fought again? | What does it drop? | Does it change with more players? | Can players leave or join in the middle?
+R: The boss gets stuck or leaves the arena > pull it to every edge | A reward is given twice or never > win and quit at once | A strong player skips whole stages > fight fully upgraded | It never resets after a loss > lose on purpose | Warnings are hard to see > test with sound off and in grey | It is impossible alone or boring in a group > try both
+C: The planned damage against a normal player’s health
+X: Other bosses | Crafting with its drops
+@abilities|Abilities and spells|1|code|bolt|health|abilit(?:y|ies)|spells?|skills?|powers?|magic(?:al)?|cooldowns?|mana|ultimates?|signature
+W: Special moves that each play differently.
+T: design 1 Describe each ability without naming a color | code 2.5 Build one shared system for cooldown, cost and effect | code 2 Make three very different abilities | art 2 Add an effect for each | ui 1 Show cooldowns and costs | sound 1 Add a sound for each
+K: Use every ability in a busy fight. Each one feels different and the game stays smooth.
+A: How many abilities are there at launch? | What does each one do, step by step? | What does it cost, and how long until it is ready? | How many can be used at once? | How are they unlocked? | Can they be aimed or moved while casting? | Can they be interrupted? | Do they get stronger, and how?
+R: Two abilities feel the same > watch them in grey side by side | Cooldowns reset by swapping > swap quickly | Effects never go away > cast for ten minutes and count them | An area effect hits one target many times > hit a single target | One ability is always the best > compare damage per second | Effects slow weak devices > use everything at once
+C: Effect limits on your weakest device
+X: Skill tree | New enemies
+@status|Status effects|1|code|heart|health|status effects?|buffs?|debuffs?|poison\w*|burn(?:ing)?|stun\w*|freez\w+|slow(?:ed|s)?
+W: Temporary effects that help or hurt.
+T: design .5 List each effect, its strength and time | code 2 Add, refresh and remove effects in one place | ui 1 Show active effects with time left | art 1 Add a look for each
+K: Apply every effect twice, then die, leave and return. Nothing gets stuck.
+A: Which effects exist? | How long does each last? | Does the same one stack or restart? | Can opposite effects cancel? | Can bosses be affected? | What removes them? | Do they keep running in menus or after leaving? | How are they shown without color alone?
+R: An effect never ends > leave the area or die while affected | Stacking makes it far too strong > apply it twenty times | Slow and speed leave the wrong final speed > mix them in every order | A stunned player can never act again > get stunned repeatedly | Two effects overwrite each other > apply all at once | The icon stays after it ends > watch the last second
+C: The exact order bonuses are added and multiplied
+X: New abilities
+@inventory|Inventory|1|ui|box|saving,hud|inventor(?:y|ies)|backpacks?|bags?|storage|item slots?
+W: What the player owns, easy to sort and hard to lose.
+T: code 2 Store items with their own IDs | ui 3 Build the screen with item details | ui 1.5 Add sorting and filters | code 1 Add locks and a full-bag rule | sound .5 Add pick-up and move sounds
+K: Fill it completely, sort it, reload, and find every item still there.
+A: How many spaces are there, and can it grow? | Do items stack, and how high? | What happens when it is full? | Can items be dropped, sold or deleted? | Can items be locked? | What details does each item show? | Does opening it pause the game? | How does it work on touch?
+R: An item is lost when the bag is full > pick up one more | An item is copied > move it while saving or lagging | Two items share an ID > create thousands | A deleted item type breaks old saves > remove one and load | Hundreds of items make it slow > test it full | A valuable item is thrown away by mistake > try to do it quickly
+C: The best way to show long lists on weak devices
+X: Item stats | Trading
+@equipment|Items and equipment|2|code|shield|inventory|equipment|gear|armou?r|weapons?|items?|loadouts?|wearables?|artifacts?|relics?|accessor(?:y|ies)|trinkets?
+W: Things to wear or use that change how you play.
+T: design 1.5 List the first items with their stats | code 2 Equip, remove and apply bonuses | ui 1.5 Compare an item with the current one | art 2.5 Make a model or icon for each
+K: Equip and remove everything many times. Stats always return to the exact start.
+A: Which slots exist? | What are the first items, and what do they do? | Are there levels or rarities? | Can equipment break or be repaired? | Does it change how the player looks? | Can two of the same be used? | Are there sets? | Who can use each item?
+R: A bonus stays after removing the item > swap a hundred times | A better item is hard to recognize > ask someone to choose | One item makes the rest useless > compare them all in a table | Items can be equipped without owning them > sell one while wearing it | Looks clash or poke through > wear every mix | Slots go past the limit > equip very quickly
+C: That every bonus uses the same shared calculation
+X: Drop chances | Upgrading items
+@loot|Loot and drops|2|code|gift|inventory|loot\w*|drops?|drop rates?|chests?|treasure|rewards?
+W: Rewards that feel lucky but stay fair.
+T: design 1 Make a table of what drops, and how often | code 1.5 Roll drops fairly from that table | art 1.5 Show drops with a look for each rarity | ui .5 Tell the player what they got | sound .5 Add a sound for rare drops
+K: Simulate 100,000 rolls and compare them with the table.
+A: What can drop, and from where? | What are the exact chances? | Is there help after bad luck? | Does everyone get their own loot? | How long does it stay on the ground? | Is it picked up by itself? | What happens if the bag is full? | Are chances shown to players?
+R: Chances do not add up > check them when the game starts | Rare items are too common or never appear > simulate a full playthrough | Loot falls where nobody can reach > drop it at every edge | Someone else takes your reward > test with two players | One place is best to farm forever > compare value per minute | Drops pile up and slow the game > leave them for an hour
+C: The store’s rules on showing chances if any are paid
+X: Shop prices | Item stats
+@rarity|Rarity and luck|2|design|star|loot|rarit(?:y|ies)|legendary|mythic\w*|luck|odds|probabilit(?:y|ies)
+W: Clear steps from common to amazing, with luck that never gets silly.
+T: design 1 Name each rarity with a color and a chance | code 1.5 Put every luck source into one number | code 1 Limit how far luck can go | ui 1 Show real chances after luck | art 1 Give each rarity its own look
+K: Simulate no luck, some luck and maximum luck. Rare stays rare.
+A: What are the rarities, from lowest to highest? | What is the exact chance of each? | How much stronger is each step? | What gives luck, and how much? | What is the highest luck allowed? | Which chances shrink when luck grows? | Should very rare finds be announced? | Can everything be found without paying?
+R: Luck pushes chances over 100% > test extreme values | The rarest things become normal > simulate the best possible player | A luck bonus is counted twice > list every source with the total | Colors look alike > view them in grey | A low rarity beats a high one > sort everything by power | Shown chances are old after a boost ends > watch one run out
+C: Store rules on random rewards
+X: Paid boosts | New items
+@hatching|Hatching and opening|2|code|gift|economy,rarity|eggs?|hatch\w*|gacha|packs?|crates?|loot ?box\w*|summon(?:ing)? banner
+W: Paying for a surprise, and enjoying the reveal.
+T: design 1 Set the price, contents and chances | code 1.5 Charge, pick and give in one safe step | ui 1 Show every chance before buying | art 3 Animate the reveal, bigger for rarer results | sound 1 Add opening and reveal sounds | code 1 Add skip and opening several at once
+K: Open one, then five, then quit in the middle. Nothing is lost and nothing is free.
+A: What does each one cost and contain? | What are the exact chances? | Is the first one free? | How many can be opened at once? | Can the animation be skipped? | Is there automatic opening, and what stops it? | What happens with duplicates? | What happens when there is no space? | Is there protection from bad luck?
+R: Money is taken but nothing arrives > quit during the opening | The animation shows a different result from the real one > compare both | Shown chances differ from the real ones > build both from one table | Pressing fast opens for free > spam the button | A rare result is missed during automatic opening > force one | Bright flashes bother people > keep them slow or optional | Memory grows after hundreds > open 300
+C: Store rules on random items, especially for younger players
+X: Changing luck | New contents
+@pets|Pets and companions|2|code|heart|movement,saving|pets?|companions?|followers?|familiars?|minions?|summon(?:s|ed)?
+W: Friends that follow you, help and grow.
+T: design 1 Set the first pets and what each does | code 1.5 Save each one with its own ID and level | code 2 Make them follow smoothly | ui 2 Add a screen to choose the team | art 3 Model and animate the first three | code 1.5 Let them help
+K: Use a full team, reload, and find the same pets at the same levels.
+A: How many can be active at once? | What do they do: fight, collect or give bonuses? | How does the first one arrive? | Do two of the same have the same stats? | How do they level up? | Can they be renamed, sold or released? | Can they be hurt? | What do they do on stairs, water and jumps?
+R: Pets get stuck or lost > run a full lap of the map | They block the player or camera > stand in a small room | Too many slow the game > use the maximum everywhere | A pet is copied or lost in a reload > save at the worst moment | A favorite is removed by accident > try every way to delete it | Bonuses are counted twice > swap teams and compare exact numbers
+C: The best way to move many followers at once
+X: Hatching | Merging
+@variants|Special versions|2|art|eye|pets|variants?|mutations?|mutated|shiny|skins? variants?|golden version|corrupted
+W: Rare versions of the same thing, with their own look or bonus.
+T: design .5 Set the chance and bonus of each | code 1 Roll it separately and save it | art 3 Give each its own look | ui 1 Show it everywhere the item appears
+K: Force each version once. The look and bonus survive a reload.
+A: Which versions exist? | What is the chance of each? | Do they give a bonus or only a look? | Can one thing have two? | Does luck affect them? | Can they be crafted? | Do they count separately in a collection? | Can a version be removed?
+R: The version disappears after upgrading or trading > follow one through every step | The bonus is applied twice > check it by hand | Two versions look alike > show them without names | A common special beats a normal rare one > sort all by power | Colors break some models > view every combination | Combined chances are shown wrongly > simulate them
+C: How to recolor models without breaking them
+X: New base items
+@merging|Merging and evolving|3|code|heart|inventory|merg\w+|evolv\w+|evolution|fus(?:e|ion)|combin(?:e|ing)|ascend\w*|awaken\w*
+W: Turning several things into one better thing.
+T: design 1 Set exactly what is needed and what comes out | code 2 Remove and give in one safe step | ui 1.5 Show the exact result first | art 2.5 Animate the change | sound .5 Add a success sound
+K: Quit at every moment of a merge. Nothing is ever copied or lost.
+A: How many are needed, and must they match exactly? | What does the result keep: level, version, name? | How much stronger is it? | Is there another cost? | Can it fail? | Where is it done? | Can it be undone? | Can locked or equipped things be used? | How many steps are there?
+R: The items vanish but nothing arrives > quit in the middle | One item is used twice > choose the same one three times | The result is weaker than a leveled original > compare at the top level | A locked favorite is used > include one | The preview is wrong > compare it with the real result | A full bag blocks the result > try with no space
+C: How to save the removal and the reward together
+X: New items | Drop chances
+@upgrades|Upgrades|3|code|gear|economy|upgrad\w+|enhance\w*|power[- ]ups?|boosts?
+W: Something worth saving money for.
+T: design 1 Set the cost and effect of each level | code 1.5 Make one shared bonus calculation | code 1 Buy levels safely | ui 2 Show the current value, next value and price
+K: Buy every level. Price, effect and screen always agree.
+A: What can be upgraded? | How many levels does each have? | How fast do prices grow? | Do bonuses add or multiply? | Is there a limit? | Can upgrades be reset? | Which should players buy first? | Are they permanent?
+R: Two fast presses buy two for one price > press quickly | A bonus is applied twice after reloading > reload five times | One upgrade is always best > compare value for money | Prices become silly > list the time needed for each level | The shown effect is not the real one > test each level | A maxed upgrade can still be bought > try it
+C: The full price list in a table before coding
+X: Skill tree | New currencies
+@skilltree|Skill tree|3|ui|tree|levels|skill trees?|talents?|talent points?|perks?|skill points?|tech trees?|research
+W: Choices that make each player a little different.
+T: design 1.5 Draw the tree with costs and effects | code 1.5 Give and spend points safely | ui 3 Build a screen that is easy to follow | code 1 Connect every skill to a real effect | code .5 Add a reset
+K: Spend everything, reset, and get back exactly every point.
+A: What are the branches? | What does each skill do? | How are points earned? | Can a player unlock everything? | What must be unlocked first? | Can points be reset, and at what cost? | How many skills are there at launch? | Can players plan ahead?
+R: More points are spent than earned > click very quickly | A skill has text but no effect > test each on and off | Everyone picks the same path > compare every branch | A reset gives extra points > reset many times | Changing the tree breaks old players > load an older save | It is too small to tap > use it on a phone
+C: That each skill’s system already exists
+X: Changing XP | New abilities
+@prestige|Prestige and rebirth|3|code|star|upgrades|prestige|rebirths?|reborn|new game ?\+|reincarnat\w*
+W: Starting over on purpose, for something better.
+T: design 1 Decide what resets and what stays | code 1.5 Do the reset in one safe step | ui 1 Show clearly what is lost and gained | art 1 Make it feel special
+K: Reset, quit halfway, and return. The right things stay and the reward arrives once.
+A: What resets? | What stays forever? | What does the player gain? | What is needed to do it? | How many times can it be done? | How long should the second run take? | Does it unlock new content? | Is there a warning?
+R: Something precious is wiped > list everything before and after | The reward is given twice > quit in the middle | It is better never to do it > compare both paths | Someone does it by accident > ask twice | The bonus grows out of control > simulate fifty times | Quests or gates break afterward > play a full second run
+C: A list of every saved value and whether it resets
+X: New currencies
+@crafting|Crafting|2|code|box|inventory|craft\w*|recipes?|workbench\w*|brew\w*|alchemy|potions?|forge|smith\w*|cook(?:ing)?
+W: Turning materials into something useful.
+T: design 1.5 Write the recipes | code 1.5 Check, take and give in one safe step | ui 2 Show what is missing for each recipe | art 1 Add a crafting place and effect | sound .5 Add a crafting sound
+K: Craft with exactly enough, with too little, and with a full bag.
+A: What can be crafted, and from what? | Where is it done? | Does it take time? | Can it fail? | How are recipes learned? | Can many be made at once? | Can it be undone? | Where does each material come from? | What should players craft first?
+R: Materials are taken but nothing arrives > quit in the middle | A recipe needs something that cannot be found > check every source | Selling the result makes endless money > compare cost and price | Players do not know what is missing > ask a new player | Crafting many at once miscounts > make the maximum | Old recipes become useless > review them late in the game
+C: How long each recipe takes to gather for
+X: New materials | Shop prices
+@gathering|Gathering and mining|1|code|wrench|movement|gather\w*|min(?:e|ing|er|ers)|harvest\w*|chop\w*|wood ?cutting|ores?|resources?|materials?|fish(?:ing)?|breakable|destr(?:oy|uct)\w*
+W: Collecting things from the world, again and again, without getting bored.
+T: code 2 Make one thing to collect, with health and a reward | art 1.5 Show it being damaged and used up | code 1 Bring it back after a while | ui .5 Show what was gained | sound 1 Add hit and break sounds
+K: Collect one, get paid exactly once, and see it return.
+A: What can be collected? | How long does each take? | What does it give? | Do you need a tool? | How soon does it return? | Is it shared between players? | How many are around at once? | Do better tools make it faster?
+R: One thing pays twice > hit it with two attacks at once | It can be collected from far away > try from across the map | Nothing is left for others > test with the most players | It returns inside a player or wall > stand on the spot | It becomes dull > play it for ten minutes | Hundreds of them slow the game > double the amount
+C: The best way to handle many simple objects
+X: Crafting | Selling
+@farming|Farming and growing|2|code|tree2|saving|farm(?:s|ing|land)?|crops?|plants?|seeds?|garden\w*|livestock|animals?
+W: Planting, waiting, caring and collecting.
+T: design 1 Set each crop’s time, needs and value | code 2 Grow crops using real saved time | art 2 Make each growth stage | ui 1 Show time left and needs | sound .5 Add planting and harvest sounds
+K: Plant, leave for a while, return, and find it grown the right amount.
+A: What can be grown? | How long does each take? | Does it grow while you are away? | What happens if you forget it? | How much land is there? | Do seasons or weather matter? | Are there animals? | What sells best, and why?
+R: Changing the device clock grows crops at once > use safe time | One crop is always the best > compare value per hour | Crops vanish after an update > load an old farm | Caring for many becomes tiring > care for the maximum | Plots overlap or block paths > fill the whole farm | Many growing plants slow the game > plant everything
+C: How to get trustworthy time in this engine
+X: Cooking | Selling
+@survival|Hunger, stamina and needs|1|code|heart|health|surviv\w+|hunger|thirst\w*|stamina|energy|temperature|oxygen|starv\w*
+W: Needs that create pressure without being annoying.
+T: design .5 Choose the needs and how fast they fall | code 1.5 Lower and refill them | ui 1 Warn early and clearly | code 1 Add what happens at zero | sound .5 Add warning sounds
+K: Ignore a need until zero, then recover. The warnings came in time.
+A: Which needs exist? | How long until each runs out? | What refills it? | What happens at zero? | Does it stop in menus or safe places? | Does it fall while away? | Does the difficulty change it? | Can upgrades slow it down?
+R: Players spend all their time refilling > time an average hour | It runs out during a scene or menu > open both | A new player dies without knowing why > watch one play | Refilling is so easy it does not matter > play without trying | Two needs together become impossible > combine them all | It drops faster on fast devices > compare two
+C: The numbers in minutes, not only per second
+X: Farming | Weather
+@fear|Sanity and fear|1|design|eye|health|sanity|fear|horror|scar(?:e|es|ed|y)|jump ?scares?|insanity|dread|tension|haunt\w*
+W: Making players nervous, then paying it off.
+T: design 1.5 Plan calm, warning and scare moments | code 1.5 Add a fear or sanity value if used | sound 2 Build tension with sound first | art 1.5 Add darkness and screen effects | ui .5 Add comfort settings
+K: Watch someone play for the first time. They tense up before the scare, not only after.
+A: What is the player afraid of? | Is there a sanity meter, and is it visible? | What lowers and restores it? | What happens at zero? | How often are the big scares? | Do scares change each time? | Can players fight back? | Which effects can be turned off? | What age is it for?
+R: The same scare stops working > play it three times | Loud sounds hurt > measure and limit them | Flashing is unsafe > follow safe limits and offer an off switch | It is too dark to play > test on a bright screen in daylight | Players are bored between scares > time the quiet parts | Seeing the monster too early ruins it > note the first full view
+C: Safe limits for flashing and sudden loud sound
+X: Enemy stats | Story endings
+@stealth|Stealth and hiding|1|code|eye|enemies|stealth\w*|hid(?:e|ing)|sneak\w*|detect\w*|noise|sound[- ]based|line of sight
+W: Staying unseen, with clear reasons when you fail.
+T: code 1.5 Work out how visible or loud the player is | code 1.5 Add hiding places | ui 1 Show how close you are to being noticed | code 1 Make enemies search the last place they saw you | sound 1 Make noise readable
+K: Get past an enemy three ways, and always understand why you were caught.
+A: What makes you visible: light, distance, movement, noise? | Where can players hide? | What happens when caught? | How long do enemies search? | Can enemies check hiding places? | Is there a noticed meter? | Can enemies be distracted? | Can the player fight instead?
+R: Players are seen through walls > stand behind every type | Hiding makes them safe forever > wait ten minutes | Being caught feels random > ask players to explain it | Sound travels through solid floors > test above and below | Enemies forget too quickly > step out and back | Hiding traps the player or camera > get caught inside
+C: How to check sight lines cheaply
+X: Combat strength
+@puzzle|Puzzles|2|design|idea|movement|puzzles?|riddles?|levers?|switch(?:es)?|unlock doors?|logic
+W: Problems that make players feel clever.
+T: design 1.5 Plan each puzzle: idea, clue, answer | code 2 Build reusable parts such as switches and doors | art 1 Make important parts stand out | code 1 Add reset and hints
+K: Someone new solves it without help, and nobody can get stuck forever.
+A: What kinds of puzzles are there? | How long should each take? | Are there hints? | Can they be skipped? | Can they be failed or reset? | Do they get harder in steps? | Do answers change each time? | What is the reward?
+R: Players get stuck forever > do every step in the wrong order | It can be solved by accident or skipped > try to break it | The clue is missed > watch a new player’s eyes | It depends only on color or sound > remove each one | A moved object is lost > throw everything away | Solving it does not save > reload right after
+C: That every wrong order can still be fixed
+X: Combat
+@platforming|Platforming and parkour|1|design|person|movement|platform(?:ing|er|s)|parkour|obby|obstacle course|wall[- ]?run\w*|climb\w*
+W: Jumps that are hard, but always fair.
+T: design 1.5 Plan courses from easy to hard | code 1.5 Add moving and special platforms | code 1 Add checkpoints and fast retries | art 1 Make safe and deadly parts clear | sound .5 Add landing and fail sounds
+K: Finish every course. Each fail feels like your own mistake.
+A: How far and high can the player jump? | What special platforms exist? | How far apart are checkpoints? | What happens after a fall? | Is there a timer? | Are there shortcuts? | How long is each course? | Can stages be skipped?
+R: A jump is impossible on slow devices > test the weakest | Moving platforms drop the player > ride each one | A checkpoint can be skipped or lost > touch them out of order | Players cannot judge distance > check shadows and camera | One hard jump makes people quit > record where they stop | Waiting after a fall is boring > time it
+C: The exact jump distance before building
+X: Changing movement later
+@vehicles|Vehicles|1|code|car|movement,camera|vehicles?|cars?|driv(?:e|ing|er)|boats?|planes?|bikes?|trucks?|mounts?|horses?
+W: Something fun to ride that never gets lost.
+T: code 3 Add one vehicle with good handling | code 1 Get in, get out and swap seats | code 1 Recover it when it flips or gets stuck | art 2 Model it with moving parts | sound 1.5 Add engine, skid and crash sounds
+K: Drive a full lap, crash, flip and recover without help.
+A: Which vehicles exist? | Should handling be realistic or arcade? | Can they be damaged? | How many seats are there? | How do you get one? | What happens when it is left behind? | Can it be upgraded? | Can people be hit?
+R: It flips and cannot be used > flip it everywhere | Players fall out or through the map > exit at top speed | It shakes on slopes or joins > drive over every surface | Controls differ on slow devices > compare lap times | Vehicles pile up everywhere > leave fifty | The camera cannot keep up > turn at full speed
+C: The vehicle tools this engine already has
+X: Racing rules | Upgrades
+@racing|Races and laps|2|code|timer|vehicles|rac(?:e|es|ing)|laps?|tracks?|finish line|grand prix|time trials?
+W: A clean start, fair laps and a clear winner.
+T: code 2 Add start, checkpoints, laps and finish | code 1.5 Work out positions during the race | ui 1.5 Show place, lap and time | code 2 Add opponents or ghosts | art 2 Build the first track
+K: Finish normally, try to cheat with a shortcut, and quit halfway.
+A: How many racers are there? | How many laps, and how long is a race? | Are opponents players, computers or both? | What happens after leaving the track? | Are shortcuts allowed? | Is there catch-up help? | What are the rewards? | What happens if someone quits?
+R: Cutting the track counts as a lap > skip every checkpoint | Driving backward counts > try it | Two finish at the same time > test it | Places jump around > watch them through a sharp turn | One player never finishes and everyone waits > leave one parked | One car always wins > race each one the same way
+C: How to time fairly when players have delay
+X: Car upgrades | New tracks
+@building|Building and placing|1|code|box|economy,saving|build(?:ing)? (?:mode|system|your|a base|rooms?|bases?|houses?)|base ?building|plac(?:e|ing) (?:objects|items|furniture|buildings)|tycoons?|furniture|decorat\w*|construct\w*|housing
+W: Letting players make a place that is theirs.
+T: code 2.5 Place, turn, move and remove things | code 1 Stop bad placements | code 1.5 Save the whole layout | ui 2 Build a menu of things to place | art 2 Make the first set of pieces
+K: Build something big, reload, and find every piece in the same place.
+A: Is there a grid or free placement? | What can be placed? | How large is the area? | What does each piece cost? | Do you get money back? | Can others visit or edit? | Is there a limit? | Can things be stacked or painted? | Is there an undo?
+R: Pieces overlap or block the exit > try to trap yourself | Big builds slow the game or save > place the maximum | Removing a base leaves floating pieces > remove the bottom | Buying and selling makes money > repeat it | Pieces move slightly after reloading > compare positions | Players build something rude > plan reporting if others can see it
+C: The save size of the largest build
+X: New piece sets | Visiting
+@idle|Automatic and offline earning|3|code|clock|economy|idle|offline (?:earn\w*|progress|rewards?|income)|afk|passive income|automation|auto[- ]?(?:farm\w*|collect\w*|sell\w*)|factory|conveyors?
+W: Progress that continues without you, within limits.
+T: design 1 Set the rate and the limit | code 2 Earn over time in one place | code 1 Work out time away safely | ui 1 Show what was earned on return
+K: Leave for an hour and for a week. Both amounts are right.
+A: What earns by itself? | How fast compared with playing? | Does it work while the game is closed? | What is the limit? | What makes it faster? | Must players collect it? | What does the return screen show? | Is there a boost to double it?
+R: Changing the clock gives free money > test it | Offline is better than playing > compare one hour of each | Numbers grow past what can be stored > simulate a month | It is paid twice on return > reopen quickly | Hundreds of machines slow the game > place the maximum | Players do not notice it working > ask a new player
+C: Trustworthy time, and very large numbers in this engine
+X: New currencies
+@waves|Waves and tower defense|2|code|shield|enemies|waves?|towers?|tower defen[cs]e|defend|hordes?|rounds?
+W: Growing attacks with short, useful breaks.
+T: design 1.5 Plan each wave: who, how many, when | code 2 Start, track and end waves | code 1.5 Add things to defend with | ui 1 Show the wave, enemies left and next start | sound .5 Add wave start and end sounds
+K: Play from the first wave to a loss. Every wave ends properly.
+A: How many waves are there? | How do they get harder? | What is being defended? | How long are breaks? | What can players build or buy? | What ends the game? | Can a wave be started early? | What is the reward?
+R: A wave never ends because one enemy is stuck > hide one | Enemies cannot reach the goal > block every path | One tower wins everything > use only that one | Late waves slow the game > jump to the last | A huge jump in difficulty > chart the health per wave | Players have nothing to do between waves > time it
+C: The most enemies the weakest device can handle
+X: New towers | Boss
+@cards|Cards and decks|1|code|cards|saving|cards?|decks?|draw pile|hand size|deck[- ]?build\w*
+W: Clear rules, quick turns and interesting choices.
+T: design 2 Write the rules and the first 20 cards | code 2 Add draw, hand, play and discard | ui 2.5 Make cards readable and easy to play | code 1.5 Let the computer play a legal turn | art 1.5 Make a card frame
+K: Play a full match by the written rules, with no illegal move possible.
+A: How do you win? | How many cards are in a deck and hand? | What does playing a card cost? | How are cards earned? | Can there be copies? | What happens when the deck is empty? | How long is a turn? | Is it against computers, people or both? | Which effects happen first?
+R: Two effects clash with no clear order > play them together | An endless combo > search for repeating cards | Drawing with an empty deck breaks it > empty it | Opening hands are unwinnable > deal ten thousand | Text is too small > read it on a phone | One deck always wins > play each against each
+C: The order of effects, written down first
+X: Card packs | Trading
+@turns|Turn-based battles|1|code|clock|health|turn[- ]based|turns?|initiative|action points?|tactics?|tactical|grid combat
+W: Think, choose, watch it happen.
+T: design 1 Write what one turn allows | code 2.5 Run turns in the right order | ui 2 Show choices and their results first | code 2 Let enemies choose sensible moves | art 1.5 Show each action clearly
+K: Win, lose and run away. The turn order is always right.
+A: Who goes first? | What can be done in one turn? | Is there a grid? | How many are on each side? | Can turns be undone? | Is there a time limit? | Can you run away? | What happens to effects between turns? | Can animations be sped up?
+R: The battle waits forever > remove a fighter during its turn | Someone acts twice > change speed mid-battle | The preview differs from the result > compare every action | Battles drag > time an average one | The enemy makes silly or impossible moves > watch fifty turns | Everyone falls at once > test a draw
+C: The turn rules in a simple list first
+X: New classes | World map
+@rhythm|Rhythm and timing|1|code|music|input|rhythm|beats?|notes? highway|songs?|bpm|music game
+W: Actions that match the music exactly.
+T: code 2 Keep time from the music, not the frames | code 1.5 Judge each hit fairly | ui 1.5 Show notes and results | ui 1 Add a delay setting | design 1.5 Make the first song’s chart
+K: Play one song twice on two devices, with matching results.
+A: How are actions shown? | How exact must a hit be? | What happens on a miss? | Which songs, and do you have the rights? | How many difficulties are there? | Can songs be paused? | Is there a calibration step? | How is the score worked out?
+R: Sound and picture drift apart > play to the end of a long song | Wireless headphones add delay > test them | Pausing breaks the timing > pause ten times | Holding every button scores well > try it | Charts feel off the beat > clap along | A song is used without permission > list the license for each
+C: Audio timing tools in this engine | Music rights
+X: New songs
+@world|World and map|2|art|world|movement|worlds?|maps?|levels? design|environments?|areas?|zones?|biomes?|regions?|islands?|dungeons?|locations?
+W: A place that guides players without telling them.
+T: design 2 Block out the full route with plain shapes | design 1 Mark where everything goes | art 6 Dress the first area | sound 1 Add background sound | code 1.5 Load it well on weak devices
+K: A new player finds the first goal without being told.
+A: What areas are there, and in what order? | How long does it take to cross? | What makes each area special? | Is it one map or several? | Can players leave the edges? | Is there fast travel or a map screen? | What does a new player see first? | Who makes the art? | How low can the detail go?
+R: New players get lost > watch one silently | It is too heavy for weak devices > measure memory | Players fall through before it loads > join on a slow device | Players climb out > try every edge | Big empty spaces are boring > time the walks | Bought art has the wrong license or hidden code > check each one
+C: Loading and streaming tools in this engine
+X: Quests | New object types
+@gates|Unlocking new areas|2|code|lock|world|(?:world|level|area|progress(?:ion)?|zone) gates?|portals?|unlock(?:s|ed|ing)? (?:new )?(?:areas?|worlds?|zones?|levels?|islands?)|world progression|requirements?|locked areas?
+W: A reason to progress, and a clear way forward.
+T: design 1 Choose what each gate needs | code 1.5 Check it safely | ui 1 Show exactly what is missing | art 1.5 Make opening it exciting
+K: Try to get past early in every way, then unlock it properly and reload.
+A: What does each gate need? | Is the price paid or only checked? | Does it stay open forever? | What does it look like when locked? | Can friends come along? | Can players go back? | How long should each step take? | Is there a hint of what is behind it?
+R: Players climb or glitch past > try every way around | The price is taken but it stays shut > quit right after paying | It locks again after reloading > reload | The shown need is not the real one > compare each | It takes far too long > time a fresh start | A needed thing can be sold or lost > try to get stuck
+C: The planned time for each gate
+X: Building the next area
+@procgen|Random generation|2|code|gear|world|procedural(?:ly)?|random(?:ly)? generat\w*|roguelikes?|roguelites?|seeds? based|generated (?:levels?|worlds?|dungeons?)
+W: New layouts each time that always work.
+T: design 1 Write the rules a good layout must follow | code 3 Build layouts from a seed | code 1.5 Check each one can be finished | art 2 Make pieces that fit together
+K: Generate 1,000 layouts. Every one can be finished.
+A: What changes each time? | What must always be there? | How large is it? | Can players share a seed? | How does it get harder? | How long may loading take? | Are some rooms made by hand? | How are repeats avoided?
+R: A layout cannot be finished > test thousands automatically | The same seed gives different results > compare two devices | Everything feels the same > play ten in a row | Loading takes too long > time the largest | Pieces overlap > check for it in code | A bad start makes it hopeless > look at the first room of many
+C: How to get the same random results everywhere
+X: New enemies
+@daynight|Day, night and weather|2|art|clock|world|day(?:/| and |-)night|night ?time|weather|rain|storms?|seasons?|time of day
+W: A world that changes, and matters when it does.
+T: design .5 Set the length and what changes | code 1.5 Run the clock | art 2 Make lighting for each time | sound 1 Add sounds for each time | code 1 Connect effects to the game
+K: Watch a full cycle at high speed. Nothing breaks or becomes too dark.
+A: How long is a day? | What changes at night? | Is time saved? | Can players skip it? | What weather is there, and what does it do? | Do all players see the same? | Does it affect enemies or crops? | How dark is too dark?
+R: Night is too dark on some screens > test in daylight | Changing light slows the game > measure a full day | Something only happens once and is missed > skip through time | Players disagree about the time > compare two players | Weather goes through roofs > stand inside | Waiting for morning is boring > time it
+C: The cost of moving light and shadows
+X: Farming rules | New enemies
+@npc|Characters and dialogue|2|design|person|world|npcs?|dialog(?:ue)?s?|conversations?|villagers?|merchants?|talk(?:ing)? to|characters?
+W: People worth talking to.
+T: design 1.5 Write the first characters and what they want | code 1.5 Build a talk system from data | ui 1.5 Make text easy to read and skip | art 2 Make the first characters | sound .5 Add voices or text sounds
+K: Talk to everyone in every order, skip fast, and never get stuck.
+A: Who are the main characters? | What does each give the player? | Do choices matter? | Is there voice? | Do they remember things? | Can they be hurt? | Do they move around? | How long is each talk? | Will it be translated?
+R: A talk cannot be closed > press everything in it | Skipping misses something important > skip it all | Text does not fit > use the longest name | Someone says the wrong thing at that point > talk in a strange order | A choice has no result > follow each one | The player is attacked while talking > try it
+C: How text will be stored for translation
+X: Quests | Shops
+@quests|Quests and missions|2|code|book|world|quests?|missions?|objectives?|tasks?|bount(?:y|ies)|contracts?
+W: Always knowing what to do next, and why.
+T: design 1.5 Write the first ten in order | code 2 Track simple goals | ui 1.5 Show the current goal | code 1 Give each reward once
+K: Finish every quest on a new save, in order and out of order.
+A: What are the first ten? | What does each reward? | Can several be active? | How do they start? | Can they fail or repeat? | Does progress count before a quest starts? | Is there a marker? | What happens after the last one? | Can they be skipped?
+R: A quest cannot be finished > complete all on a new save | A reward is given twice > claim and reload | It asks for something still locked > follow the exact order | Progress is not counted > do it in every possible way | A changed quest breaks old players > load an older save | Nobody notices it > ask a new player what to do next
+C: That every goal exists in the game now
+X: Daily tasks | Story scenes
+@story|Story and endings|2|design|book|npc|stor(?:y|ies|yline)|plot|narrative|endings?|chapters?|acts?|lore|cutscenes?|protagonist
+W: What happens, why it matters, and how it ends.
+T: design 2 Write the story in ten lines | design 1.5 Draw every branch and ending | code 1.5 Save choices and use them later | art 2 Build the key scenes | sound 1 Choose music for each mood
+K: Reach every ending from the start, using only choices in the game.
+A: Who is the player, and what do they want? | What goes wrong? | What are the endings? | Which choices matter? | How long is it? | How is it told: scenes, text, places? | Can scenes be skipped? | What must a player understand by the end? | What age is it for?
+R: An ending cannot be reached > follow every branch | A choice is forgotten > check it an hour later | Players miss a key point > ask them to retell it | A scene breaks if things are done in another order > try it | Long scenes cannot be skipped > skip each | Something is copied from another story > compare honestly
+C: Every branch on one page before building
+X: New areas | Combat
+@tutorial|Tutorial and first minutes|2|design|idea|movement,hud|tutorials?|onboarding|first[- ]time|new players?|how to play|learn(?:ing)? curve
+W: Teaching by playing, in the first few minutes.
+T: design 1 List what a new player must know, in order | code 1.5 Teach one thing at a time | ui 1 Add short, clear prompts | code .5 Let players skip it
+K: Someone who has never seen it plays ten minutes without asking anything.
+A: What must be learned first? | How long may it take? | Can it be skipped or repeated? | Is it part of the game or separate? | What is the first fun moment, and when? | What do players usually get wrong? | Is there help later? | Does it work without reading?
+R: Players are stuck because a step was missed > do things early | Too much text is ignored > count the words | Leaving halfway breaks it > quit at each step | Returning players must repeat it > load an old save | It teaches a button that was changed > change the controls | It gives too much and ruins the start > compare with skipping
+C: The real time to the first fun moment
+X: New mechanics
+@shop|In-game shop|3|ui|coin|economy,inventory|shops?|stores?|vendors?|merchants?|buy(?:ing)?|sell(?:ing)?|prices?
+W: Spending earned money on things worth having.
+T: design 1 List items and prices | code 1.5 Buy and sell safely | ui 2 Show what you can afford and why it is good | art 1 Make a shop place or character | sound .5 Add a purchase sound
+K: Buy with exactly enough, with too little, and with a full bag.
+A: What is sold? | What does each cost? | Can things be sold back, and for how much? | Does stock change? | Is there a limit? | Must things be unlocked? | Can players try before buying? | Where is it?
+R: Buying low and selling high makes endless money > compare every price | Fast presses charge twice > press quickly | Money goes but the item does not come > quit mid-purchase | Everything is bought too early > work out hours per item | Something important is sold by accident > sell everything | The price shown is old > change it while open
+C: Earnings per hour next to every price
+X: Real-money purchases
+@collection|Collection book|3|ui|book|inventory|collections?|codex|index|bestiar\w*|encyclop\w*|album|completion|discover(?:y|ies|ed)
+W: A record of everything found, and a reason to find more.
+T: code 1.5 Record the first time each thing is found | ui 2.5 Build pages with shapes for missing things | ui .5 Show the total | code 1 Add rewards for milestones
+K: Find something, lose it, reload. The book still remembers it.
+A: What counts as found? | Which groups are there? | What is shown for missing things? | What are the rewards? | Do special versions count? | Can limited things be missed forever? | Can others see it? | Does it show where to look?
+R: Losing the item removes the entry > get rid of it | Things owned earlier are missing > load an old save | Rewards are claimed twice > claim and reload | 100% is impossible > list everything without a source | Missing entries give away surprises > look closely | It opens slowly when full > unlock everything
+C: How much save space a full book needs
+X: New items
+@achievements|Achievements|3|code|star|saving|achievements?|badges?|troph(?:y|ies)|milestones?|titles?
+W: Small goals that reward curious players.
+T: design 1 Write the first twenty | code 1.5 Track and unlock them once | ui 1 Show progress and a pop-up | art 1 Make icons
+K: Unlock each one normally, then load an advanced save and check none are missed.
+A: What are the first twenty? | Do they give rewards? | Are some secret? | Do earlier actions count? | Should they connect to the platform’s own system? | Can all be earned by one person? | How hard is the hardest? | Can they be shown to friends?
+R: One never unlocks > trigger each | It unlocks twice > reload after | Experienced players get nothing for past work > load an old save | Pop-ups cover the action > unlock one in a fight | One can never be earned later > look for missable ones | One rewards bad behavior > read them as a troublemaker
+C: The rules of the platform’s own achievement system
+X: Daily rewards
+@daily|Daily rewards and tasks|3|code|clock|economy|daily|dailies|login (?:rewards?|bonus)|streaks?|weekly
+W: A friendly reason to come back tomorrow.
+T: design 1 Plan a week of rewards or tasks | code 1.5 Reset at the right time | ui 1 Show today, tomorrow and time left | code .5 Give each once
+K: Claim, change the device clock, and return the next real day.
+A: When does the day change? | What are the rewards? | What happens after a missed day? | Are tasks random? | Can a task be swapped? | How long should they take? | Do unfinished tasks carry over? | Are there weekly ones?
+R: Changing the clock gives extras > try it | Time zones cheat or punish players > test two | A task needs something not unlocked > use a new save | A reward is claimed twice > press quickly and reload | Missing a day feels like punishment > ask players | It becomes a chore > time it over a week
+C: Trustworthy time in this engine
+X: Events | New currencies
+@events|Events and seasons|3|design|gift|quests|events?|season(?:al|s)?|limited[- ]time|holidays?|battle ?pass
+W: Something special that starts and ends on time.
+T: design 1.5 Plan the theme, tasks and rewards | code 1.5 Start and end it by date | ui 1 Show time left and progress | art 2 Dress part of the game
+K: Set the date before, during and after. Everything appears and leaves correctly.
+A: What is the theme? | How long does it run? | What can be earned? | Do rewards ever return? | What happens to unfinished progress? | What happens to event money after? | Can new players join in? | Can it be earned without paying?
+R: It does not start or never ends > test the exact minute | Someone is playing when it ends > stay in it | Rewards cannot be claimed after > try the day after | Players with little time cannot finish > work out hours needed | Event items break the balance > compare with normal ones | Old event parts are left behind > search for them
+C: That dates use one safe time zone
+X: Next season
+@cosmetics|Cosmetics and customization|3|art|art|saving|cosmetics?|skins?|outfits?|customi[sz]\w*|avatars?|hats?|dyes?|auras?|emotes?
+W: Looking the way you want, with no advantage.
+T: design .5 Choose the first set and how each is earned | code 1.5 Save and apply looks | ui 2 Build a preview screen | art 4 Make the first set
+K: Wear every mix, reload, and look the same to everyone.
+A: What can be changed? | How is each earned? | Can items be mixed? | Can players color them? | Do others see them? | Can they be hidden? | Do they affect being seen in the game? | Are any sold?
+R: A look gives an advantage > check size, sound and visibility | Pieces poke through each other > wear every mix | A look is lost after dying > try it | Many players with effects slow the game > gather everyone | It looks like someone else’s character > compare honestly | An owned item disappears in an update > load an old save
+C: Detail limits for characters
+X: Stats of any kind
+@multiplayer|Multiplayer|4|code|net|saving|multi ?player|online|servers?|co[- ]?op(?:erative)?|players? together|network\w*|p2p|host(?:ed|ing)?
+W: Several people sharing the same moment.
+T: design 1 Decide what everyone must agree on | code 3 Connect two players and sync movement | code 2 Let one trusted side decide results | code 1.5 Handle joining late and leaving | ui 1 Show names and connection problems
+K: Two people on different networks play for ten minutes, and one leaves in the middle.
+A: How many play together? | Who runs the game: a server or a player? | Can people join in the middle? | What happens when the host leaves? | Do they progress together or alone? | Can they hurt each other? | Can they play across devices? | What happens on a bad connection? | How are bad players removed?
+R: A player cheats by sending false information > send wrong values | Players see different results > record both screens | A slow connection ruins it for all > add delay | The host leaves and everything ends > try it | A leaver keeps an important item > leave while holding it | Rejoining copies progress > leave and return quickly
+C: The networking options in this engine and what hosting costs
+X: Matchmaking | Trading
+@lobby|Lobby and matchmaking|4|ui|net|multiplayer|lobb(?:y|ies)|matchmaking|queues?|part(?:y|ies)|rooms?|invites?|private servers?
+W: Getting the right people into a game, quickly.
+T: ui 2 Build create, join and ready screens | code 2 Group players and start together | code 1 Handle people leaving at any moment | ui .5 Show waiting time
+K: Fill, leave, rejoin and start with every number of players.
+A: How many are needed to start? | How do friends join each other? | Are there private games? | Is skill used for matching? | What if too few join? | Can someone be removed? | What can players do while waiting? | What happens when one is not ready?
+R: Someone leaves as the game starts > try the exact moment | People wait forever > open it with one player | Friends are split up > join with a full group | Two games get mixed > start two together | The leader disappears > leave as leader | A room code is guessed or shared badly > try random codes
+C: What the platform already offers for friends and invites
+X: Ranked play
+@pvp|Player against player|4|code|sword|multiplayer|pvp|player (?:vs?\.?|versus|against) player|duels?|arena|ranked|deathmatch|competitive|battle royale
+W: Winning because you played better.
+T: design 1 Write the rules and how a match ends | code 2 Decide hits fairly with delay | code 1.5 Score and end matches | ui 1.5 Show score, time and results | design 1.5 Balance the first options
+K: Play ten matches with different setups and delays. Losses feel fair.
+A: How many are on each side? | How is it won? | How long is a match? | Do levels or gear matter? | Is there ranking? | What happens to quitters? | Is there a safe start? | How do new players avoid experts? | What are the rewards?
+R: Strong gear beats skill > swap gear and replay | Players are attacked as they appear > watch the spawn points | Someone teleports to avoid losing > quit at the last second | Two friends trade wins for rewards > try it | One option wins most matches > record results | Delay decides fights > add it to each side
+C: How to judge hits fairly with different delays
+X: Trading | Story
+@trading|Trading|4|code|cards|inventory,multiplayer|trad(?:e|es|ing)|barter\w*|auction\w*|marketplace|player economy
+W: Swapping things safely between players.
+T: code 1 Ask, accept and refuse | ui 2.5 Show both sides clearly | code 1.5 Reset both yeses when anything changes | code 2.5 Swap everything or nothing | code 1.5 Keep a history and block locked things
+K: Try to cheat: leave mid-trade, change offers late, send many requests. Nothing is copied or lost.
+A: What can be traded? | How many things per side? | Can money be traded? | What is needed first: level or time played? | How long is the wait before the final yes? | What if a bag is full? | Is there a history? | Can requests be blocked? | Is there a warning for unfair trades? | What can you do about scams?
+R: Something is copied > disconnect at every step | Both lose their things > stop the game during the swap | An offer changes at the last second > change it after the other agrees | One thing is in two trades > start both together | Look-alike items trick people > show every detail | Many requests annoy someone > send fifty
+C: Saving two players together when either can fail | The platform’s trading rules
+X: A public market | Prices
+@social|Chat, friends and groups|4|ui|person|multiplayer|chat|voice|friends? list|guilds?|clans?|social|gift(?:ing|s)?
+W: Playing with people you like, safely.
+T: design 1 Choose which social features you really need | code 2 Build the first using platform tools | ui 1.5 Add block, mute and report | code 1 Filter all text
+K: Block someone, and check they are gone everywhere.
+A: Which features are needed at launch? | Is there text or voice chat? | How are groups made and led? | Can gifts be sent? | How are bad messages handled? | Who reads reports? | What age are the players? | Can everything be turned off?
+R: Bad messages reach children > test the filter with tricks | A blocked person still finds a way > try each feature | Group leaders leave and nobody can manage it > leave as leader | Gifts are used to cheat or scam > look for a loop | Reports go nowhere > follow one to the end | Names or notes are rude > filter those too
+C: The platform’s rules on chat, voice and young players
+X: Trading
+@leaderboard|Leaderboards|4|code|stats|saving|leader ?boards?|high ?scores?|rankings?|top players?
+W: Comparing scores people can trust.
+T: code 1.5 Save scores safely | ui 1.5 Show the top and your own place | code 1 Refuse impossible scores | code 1 Reset by week or season if planned
+K: Send a fake huge score. It is refused, and your own place is right.
+A: What is ranked? | Is it for everyone, friends or both? | Does it reset? | How many places are shown? | What about ties? | Are there rewards? | How often does it update? | Can players hide?
+R: Cheaters fill the top > send fake scores | Your own place is missing > look from low down | Ties flicker > make some | A reset loses rewards > test the change | Too many updates hit limits > send many quickly | Rude names are shown to all > filter them
+C: What the platform offers and its limits
+X: Competitive modes
+@audio|Music and sound|5|sound|music|setup|music|audio|soundtrack|sound (?:effects?|design)|sfx|ambien(?:ce|t)|voice acting
+W: Half of how the game feels.
+T: design 1 List every sound and mood | sound 3 Add the most common sounds first | sound 2 Add music that changes with the action | code 1 Add volume groups and limits | ui .5 Add volume settings
+K: Play with eyes closed and know what is happening. Then play muted and still manage.
+A: What mood should the music have? | Which moments need their own music? | Where will sounds come from? | Do you have the rights? | Is there voice? | Which sounds are vital? | Should music change with danger? | Are there captions?
+R: The same sound becomes annoying > play for thirty minutes | Many sounds at once are too loud > trigger everything | Music stops or doubles > change scenes quickly | A sound has no permission > list a license for each | Important information is only in sound > play muted | Large files make the game big > check the size
+C: The license of every track and sound
+X: New features
+@effects|Animation and effects|5|art|star|setup|animations?|visual effects|vfx|particles?|screen ?shake|game feel|juice|polish
+W: Making every action feel good.
+T: design .5 List the ten most common actions | art 3 Improve each with movement and effects | code 1 Reuse effects instead of making new ones | ui .5 Add settings for shake and flashes
+K: Compare before and after side by side. It feels better and runs just as well.
+A: Which actions happen most? | What style: soft, sharp, cartoon, real? | What should feel the strongest? | Which effects can be turned off? | How many can show at once? | What is your weakest device? | Which game feels like you want?
+R: Effects hide the action > play the busiest moment | Flashing is unsafe > follow safe limits | They slow weak devices > show the maximum | They never disappear > count them after ten minutes | Everything shakes, so nothing feels special > rank them | Animations delay the controls > press buttons quickly
+C: Safe limits for flashing
+X: Changing game rules
+@access|Accessibility and languages|5|ui|eye|menu|accessib\w*|colou?r[- ]?blind\w*|subtitles?|captions?|locali[sz]\w*|translat\w*|languages?
+W: Letting more people play.
+T: ui 1 Add text size and captions | art 1 Never rely on color alone | code 1.5 Move all text into one place | ui 1 Add settings for shake, flashes and holding buttons | test 1 Check it with real people
+K: Finish a level in grey, muted, with large text and one hand.
+A: Which languages are first? | Who translates? | Which settings matter most for your game? | Can the text be bigger? | Are there captions for important sounds? | Can hard moments be made easier? | Do names need translating? | Are dates and numbers shown the local way?
+R: Longer languages do not fit > use text twice as long | Some text is not translated > show missing text loudly | Colors are the only signal > view it in grey | Letters show as boxes > test every language | Fast tapping is needed > play without it | Settings are hard to find > ask someone to find one
+C: Fonts that cover every language you choose
+X: New features
+@performance|Speed and stability|5|test|timer|setup|performance|optimi[sz]\w*|frame ?rates?|fps|lag|memory|object pooling
+W: Running well on the weakest device you promise.
+T: test 1 Choose the weakest device and a goal | test 1.5 Measure the busiest moment | code 3 Fix the biggest problem first | code 1.5 Reuse things that appear often | ui 1 Add quality settings
+K: One hour on the weakest device, with no slowdown, crash or rising memory.
+A: What is the weakest device? | What speed is good enough? | What is the busiest moment? | How long may loading take? | How big may the game be? | Which details can be lowered? | Where does it slow down now? | How many players or objects are the maximum?
+R: Work is guessed instead of measured > write numbers before and after | Memory slowly climbs > leave it running for an hour | It is fine in the editor but slow for players > test a real build | A fix breaks something else > run old tests again | Low settings look broken > play on them | Loading looks frozen > show progress
+C: The measuring tools in this engine
+X: New features
+@monetization|Real-money shop|5|ui|coin|saving|moneti[sz]\w*|game ?pass(?:es)?|in[- ]app purchases?|iap|microtransactions?|robux|real[- ]money|premium|ads?|advertis\w*
+W: Earning money without spoiling the game.
+T: design 1 Decide what is and is never sold | code 2 Use the platform’s own purchase system | ui 1.5 Show clearly what you get | code 1 Give each purchase exactly once | test 1 Test failed and repeated purchases
+K: Buy, lose the connection, and return. The item arrives once.
+A: What is sold, and for how much? | What will you never sell? | Is anything random? | Can it all be earned for free? | Are there ads, and when? | How old are the players? | How are refunds handled? | Who receives the money? | Can purchases be gifted?
+R: Someone pays and gets nothing > quit during payment | One payment gives two items > repeat the receipt | Paying gives an unfair advantage > check against your own rules | Someone buys by accident > no surprise pop-ups | Random paid items break the rules > read them first | A purchase is lost in an update > load an old save
+C: Current store rules on purchases, random items, ads and children
+X: Balance changes to push sales
+@testing|Testing and balance|5|test|test|setup|play ?test\w*|balanc\w+|qa|beta|bug ?fix\w*|testers?
+W: Finding out what really happens when people play.
+T: test 2 Play from the start without cheats | design 2 Write down times and fix the worst | test 2 Watch three new people play | code 2 Fix what stopped them | test 1 Try to break every system
+K: Three new people finish the first part without help.
+A: Who will test it? | What should they reach, and how fast? | Which numbers matter most? | How are problems reported? | What must be fixed before launch? | Which cheats exist for testing? | How long should the whole game take? | What do you already worry about?
+R: Only experts test it > find someone new | Testing with cheats hides problems > play one honest save | One change breaks another > write down before and after | Test tools stay in the finished game > search for them | People are polite instead of honest > watch, do not ask | Problems are forgotten > keep one list
+C: Real times and numbers instead of feelings
+X: New features
+@launch|Launch|5|design|gift|testing|launch\w*|release (?:plan|date)|publish\w*|store page|marketing|trailers?|early access
+W: Getting it to players, and being ready for them.
+T: test 2 Open it to a small group first | art 3 Make the icon, pictures and trailer | design 1 Write the store page | code 1 Record crashes and where players stop | design .5 Plan the first week
+K: A stranger finds it, understands it, starts it and plays without your help.
+A: Where will it be released? | Is there a date? | What does the icon show? | What is the one-line description? | What age rating does it need? | Who answers players? | How is a bad update undone? | What is planned after launch? | What will it cost?
+R: A big bug reaches everyone > open in small steps | A bad update cannot be undone > practice it | The page promises missing things > compare it with the game | No one knows why players leave > record where they stop | It looks like another game > compare pictures | Something used has no permission > check every asset
+C: Current store requirements, fees and ratings
+X: New systems before the main problems are fixed
