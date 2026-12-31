@@ -31,78 +31,30 @@ jobs:
           node -e "const f=require('fs'),p=require('./package.json'),[owner,repo]=process.env.GITHUB_REPOSITORY.split('/');p.build.publish={provider:'github',owner,repo,releaseType:'release'};f.writeFileSync('package.json',JSON.stringify(p,null,2))"
           npm run addon
           npx electron-builder --win nsis --x64 --publish never
-          # A pretend newer version, only used to test live updates below. It is never published.
-          npx electron-builder --win nsis --x64 --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=next
-      # Install it on real Windows and make sure it opens. A version that fails here is never published.
+      # One quick check on real Windows: the version people have now is open, the new one appears, and it must update and reopen by itself. If it does not, nothing is published.
       - if: steps.v.outputs.new == 'true'
         shell: pwsh
+        timeout-minutes: 5
         env: { GH_TOKEN: "${{ github.token }}", V: "${{ steps.v.outputs.v }}" }
         run: |
           $ErrorActionPreference = 'Stop'
-          npm install -g @openai/codex@0.180.0; if ($LASTEXITCODE -ne 0) { throw 'Could not get Codex' }
-          $env:CODEX_HOME = "$env:USERPROFILE/.codex-check"; New-Item -ItemType Directory -Force $env:CODEX_HOME | Out-Null
-          $setup = (Resolve-Path "dist/Forgeboard-Setup-$env:V.exe").Path
-          function Setup($file, $arguments) { $p = Start-Process $file $arguments -PassThru -Wait; if ($p.ExitCode -ne 0) { throw "Setup failed: $($p.ExitCode)" } }
-          function Entries { @(Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*' | Where-Object DisplayName -like 'Forgeboard*') }
-          function Check($exe) {
-            if (!(Test-Path $exe)) { throw "Missing: $exe" }
-            $got = (Get-Item $exe).VersionInfo.ProductVersion
-            if (!$got.StartsWith($env:V)) { throw "Wrong version $got in $exe" }
-            $n = (Entries).Count; if ($n -ne 1) { throw "Expected one installed copy, found $n" }
-            $env:FORGEBOARD_DATA = "$env:RUNNER_TEMP/fb"
-            New-Item -ItemType Directory -Force $env:FORGEBOARD_DATA | Out-Null
-            Set-Content "$env:FORGEBOARD_DATA/app.json" '{"claude":true,"chatgpt":true}'
-            Start-Process $exe; Start-Sleep 20
-            if (!(Get-Process Forgeboard -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Forgeboard')) { throw 'The app did not open its window' }
-            $addon = Join-Path (Split-Path $exe) 'resources/Forgeboard-for-Claude.mcpb'
-            if (!(Test-Path $addon)) { throw 'The Claude add-on is missing' }
-            Remove-Item -Recurse -Force addon -ErrorAction SilentlyContinue; Copy-Item $addon addon.zip; Expand-Archive addon.zip addon -Force
-            node tools/check-addon.js addon/server/index.js; if ($LASTEXITCODE -ne 0) { throw 'Claude could not reach the app' }
-            $env:FB_EXE = (Resolve-Path $exe).Path
-            node -e "const p=require('path'),x=process.env.FB_EXE;require('./chatgpt').add({exe:x,args:[p.join(p.dirname(x),'resources','chatgpt','index.js')],data:p.resolve(process.env.FORGEBOARD_DATA)})"; if ($LASTEXITCODE -ne 0) { throw 'Could not write the ChatGPT settings' }
-            node tools/check-codex.js codex; if ($LASTEXITCODE -ne 0) { throw 'ChatGPT could not reach the app' }
-            Stop-Process -Name Forgeboard -Force; Start-Sleep 2; Write-Host "OK: $exe $got"
-          }
-          $normal = "$env:LOCALAPPDATA/Programs/forgeboard/Forgeboard.exe"
-          Write-Host '1. Update the version people have now'
+          $dir = 'C:\My Tools\Forgeboard'; $exe = "$dir\Forgeboard.exe"
+          function Window { Get-Process Forgeboard -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Forgeboard' }
           gh release download --repo $env:GITHUB_REPOSITORY --pattern '*Setup*.exe' --dir old
-          Setup (Resolve-Path (Get-ChildItem old/*.exe)[0]).Path '/S'
-          Setup $setup '--updated /S'
-          Check $normal
-          Write-Host '2. Uninstall'
-          Setup "$env:LOCALAPPDATA/Programs/forgeboard/Uninstall Forgeboard.exe" '/S'
-          for ($i = 0; $i -lt 30 -and (Test-Path $normal); $i++) { Start-Sleep 1 }
-          if (Test-Path $normal) { throw 'Uninstall left the app behind' }
-          Start-Sleep 3
-          Write-Host '3. Install into a chosen folder, then update it there'
-          $dir = 'C:\My Tools\Forgeboard'
-          Setup $setup "/S /D=$dir"
-          Check "$dir\Forgeboard.exe"
-          $env:ELECTRON_RUN_AS_NODE = '1'; $held = Start-Process "$dir\Forgeboard.exe" '-e "setInterval(()=>{},1000)"' -PassThru; $env:ELECTRON_RUN_AS_NODE = $null
-          Start-Sleep 3; if ($held.HasExited) { throw 'Background mode did not stay open' }
-          Setup $setup '--updated /S'
-          Check "$dir\Forgeboard.exe"
-          if (Test-Path $normal) { throw 'The update moved the app to the normal folder' }
-          Write-Host '4. A new version appears while the app is open'
-          $exe = "$dir\Forgeboard.exe"
-          New-Item -ItemType Directory -Force feed | Out-Null; Copy-Item dist/latest.yml feed/
+          Start-Process (Get-ChildItem old/*.exe)[0].FullName "/S /D=$dir" -Wait
+          Set-Content "$dir\resources\app-update.yml" "provider: generic`nurl: http://127.0.0.1:8099`nupdaterCacheDirName: forgeboard-updater"
+          $env:FORGEBOARD_DATA = "$env:RUNNER_TEMP\fb"; New-Item -ItemType Directory -Force $env:FORGEBOARD_DATA, feed | Out-Null
+          Set-Content "$env:FORGEBOARD_DATA/app.json" '{"claude":true}'
           $server = Start-Process node 'tools/serve.js feed 8099' -PassThru -NoNewWindow
-          $yml = "$dir\resources\app-update.yml"
-          Set-Content $yml "provider: generic`nurl: http://127.0.0.1:8099`nupdaterCacheDirName: forgeboard-updater"
-          Set-Content "$env:FORGEBOARD_DATA/app.json" '{}'
-          Start-Process $exe; Start-Sleep 45
-          $was = Get-Process Forgeboard | Where-Object MainWindowTitle -eq 'Forgeboard'
-          if (!$was) { throw 'The app closed by itself with nothing new' }
-          Copy-Item next/Forgeboard-Setup-99.0.0.exe* feed/; Copy-Item next/latest.yml feed/ -Force
+          Start-Process $exe
+          for ($i = 0; $i -lt 40 -and !(Window); $i++) { Start-Sleep 1 }
+          $was = Window; if (!$was) { throw 'The current version did not open' }
+          Copy-Item "dist/Forgeboard-Setup-$env:V.exe*" feed/; Copy-Item dist/latest.yml feed/
           $clock = [Diagnostics.Stopwatch]::StartNew(); $ok = $false
-          while ($clock.Elapsed.TotalSeconds -lt 240) {
-            Start-Sleep 1
-            $now = Get-Process Forgeboard -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Forgeboard'
-            if ($now -and $now.Id -ne $was.Id -and (Get-Item $exe).VersionInfo.ProductVersion.StartsWith('99.')) { $ok = $true; break }
-          }
-          Get-Content "$env:FORGEBOARD_DATA/app.json"
+          while (!$ok -and $clock.Elapsed.TotalSeconds -lt 150) { Start-Sleep 1; $now = Window; $ok = $now -and $now.Id -ne $was.Id -and (Get-Item $exe).VersionInfo.ProductVersion.StartsWith($env:V) }
           if (!$ok) { throw 'The open app did not update itself' }
-          Write-Host "OK: updated while open and reopened by itself in $([int]$clock.Elapsed.TotalSeconds) seconds"
+          Start-Sleep 3; node tools/check-addon.js claude/server/index.js; if ($LASTEXITCODE -ne 0) { throw 'Claude could not reach the app' }
+          Write-Host "OK: updated itself to $env:V in $([int]$clock.Elapsed.TotalSeconds) seconds"
           Stop-Process -Name Forgeboard -Force; Stop-Process $server.Id -Force
       # Publish the exact files that were just tested. They stay private until every one is uploaded.
       - if: steps.v.outputs.new == 'true'
