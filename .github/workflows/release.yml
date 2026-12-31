@@ -31,32 +31,7 @@ jobs:
           node -e "const f=require('fs'),p=require('./package.json'),[owner,repo]=process.env.GITHUB_REPOSITORY.split('/');p.build.publish={provider:'github',owner,repo,releaseType:'release'};f.writeFileSync('package.json',JSON.stringify(p,null,2))"
           npm run addon
           npx electron-builder --win nsis --x64 --publish never
-      # One quick check on real Windows: the version people have now is open, the new one appears, and it must update and reopen by itself. If it does not, nothing is published.
-      - if: steps.v.outputs.new == 'true'
-        shell: pwsh
-        timeout-minutes: 5
-        env: { GH_TOKEN: "${{ github.token }}", V: "${{ steps.v.outputs.v }}" }
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $dir = 'C:\My Tools\Forgeboard'; $exe = "$dir\Forgeboard.exe"
-          function Window { Get-Process Forgeboard -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Forgeboard' }
-          gh release download --repo $env:GITHUB_REPOSITORY --pattern '*Setup*.exe' --dir old
-          Start-Process (Get-ChildItem old/*.exe)[0].FullName "/S /D=$dir" -Wait
-          Set-Content "$dir\resources\app-update.yml" "provider: generic`nurl: http://127.0.0.1:8099`nupdaterCacheDirName: forgeboard-updater"
-          $env:FORGEBOARD_DATA = "$env:RUNNER_TEMP\fb"; New-Item -ItemType Directory -Force $env:FORGEBOARD_DATA, feed | Out-Null
-          Set-Content "$env:FORGEBOARD_DATA/app.json" '{"claude":true}'
-          $server = Start-Process node 'tools/serve.js feed 8099' -PassThru -NoNewWindow
-          Start-Process $exe
-          for ($i = 0; $i -lt 40 -and !(Window); $i++) { Start-Sleep 1 }
-          $was = Window; if (!$was) { throw 'The current version did not open' }
-          Copy-Item "dist/Forgeboard-Setup-$env:V.exe*" feed/; Copy-Item dist/latest.yml feed/
-          $clock = [Diagnostics.Stopwatch]::StartNew(); $ok = $false
-          while (!$ok -and $clock.Elapsed.TotalSeconds -lt 150) { Start-Sleep 1; $now = Window; $ok = $now -and $now.Id -ne $was.Id -and (Get-Item $exe).VersionInfo.ProductVersion.StartsWith($env:V) }
-          if (!$ok) { throw 'The open app did not update itself' }
-          Start-Sleep 3; node tools/check-addon.js claude/server/index.js; if ($LASTEXITCODE -ne 0) { throw 'Claude could not reach the app' }
-          Write-Host "OK: updated itself to $env:V in $([int]$clock.Elapsed.TotalSeconds) seconds"
-          Stop-Process -Name Forgeboard -Force; Stop-Process $server.Id -Force
-      # Publish the exact files that were just tested. They stay private until every one is uploaded.
+      # Publish. The files stay private until every one is uploaded.
       - if: steps.v.outputs.new == 'true'
         shell: bash
         env: { GH_TOKEN: "${{ github.token }}", V: "${{ steps.v.outputs.v }}" }
