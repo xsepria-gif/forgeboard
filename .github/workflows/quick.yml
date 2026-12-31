@@ -1,0 +1,16 @@
+name: Quick failsafe test
+on: { push: { branches: [quick-test] } }
+jobs:
+  t:
+    runs-on: windows-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          foreach ($v in '1.4.0', '1.4.1') { curl.exe -sL -o "$v.exe" "https://github.com/Xsepria-gif/forgeboard/releases/download/v$v/Forgeboard-Setup-$v.exe" }
+          $exe = "$env:LOCALAPPDATA\Programs\forgeboard\Forgeboard.exe"; $env:EXE = $exe
+          Start-Process ./1.4.1.exe '/S' -Wait
+          node -e "require('./rescue').arm({root:process.cwd()+'\\data',exe:process.env.EXE,old:'1.4.0',next:'1.4.1',cached:'1.4.0.exe',url:'x'});setTimeout(()=>process.exit(),1500)"
+          for ($i = 0; $i -lt 90 -and !((Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion -like '1.4.0*' -and (Get-Process Forgeboard -ErrorAction SilentlyContinue)); $i++) { Start-Sleep 1 }
+          Start-Sleep 2; Get-Content data/rescue/log.txt | ForEach-Object { "LOG $_" }; "RESULT now on $((Get-Item $exe).VersionInfo.ProductVersion), marked bad: $(Get-Content data/rescue/bad.txt)"
