@@ -5,7 +5,7 @@ A Windows app that plans a game one system at a time. It works offline, and boar
 **Download:** get the newest `Forgeboard-Setup` file from Releases. The app updates itself when it opens.
 
 ## Making a new version
-1. Change the code. The screens are in `ui/`, saving is in `store.js`, windows and updates are in `main.js`.
+1. Change the code. The screens are in `ui/` (colors, frames and buttons in `ui/theme.css`), saving is in `store.js`, windows and updates are in `main.js`.
 2. Run `npm test`.
 3. Raise `version` in `package.json` and push to `main`.
 

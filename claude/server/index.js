@@ -1,7 +1,7 @@
 // Started by the Claude or ChatGPT app and passes requests to Forgeboard on this PC. It never goes online and never opens board files itself.
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http'), local = require('./tools.js');
 const home = process.env.FORGEBOARD_DATA || (process.platform === 'win32' ? path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Forgeboard') : path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'Forgeboard'));
-const OFF = `Forgeboard is not reachable. Ask the person to open Forgeboard on this PC and check that the ${process.env.FORGEBOARD_CLIENT === 'chatgpt' ? 'ChatGPT' : 'Claude'} switch on its Home screen is on. Then try again.`;
+const OFF = `Forgeboard is not reachable. Ask the person to open Forgeboard on this PC and check that the ${process.env.FORGEBOARD_CLIENT === 'chatgpt' ? 'ChatGPT' : 'Claude'} switch in its Settings is on. Then try again.`;
 const WHO = process.env.FORGEBOARD_CLIENT === 'chatgpt' ? 'chatgpt' : 'claude';
 let known = JSON.stringify(local.tools);
 const send = m => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n');

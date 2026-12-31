@@ -62,13 +62,13 @@ function watch() {
   win?.on('focus', () => live.nudge()); powerMonitor.on('resume', () => live.nudge());
 }
 function openSplash() {
-  splash = new BrowserWindow({ width: 420, height: 250, frame: false, resizable: false, show: false, backgroundColor: '#191919', icon: path.join(__dirname, 'build/icon.png'), webPreferences: { ...web, preload: path.join(__dirname, 'preload.js') } });
+  splash = new BrowserWindow({ width: 420, height: 250, frame: false, resizable: false, show: false, backgroundColor: '#050707', icon: path.join(__dirname, 'build/icon.png'), webPreferences: { ...web, preload: path.join(__dirname, 'preload.js') } });
   lock(splash); splash.once('ready-to-show', () => splash?.show()); return splash.loadURL('forge://app/splash.html');
 }
 function openMain() {
   if (win) return;
   const b = readPrefs().bounds || {};
-  win = new BrowserWindow({ width: b.width || 1360, height: b.height || 880, minWidth: 420, minHeight: 520, show: false, backgroundColor: '#191919', title: 'Forgeboard', icon: path.join(__dirname, 'build/icon.png'), webPreferences: { ...web, preload: path.join(__dirname, 'preload.js') } });
+  win = new BrowserWindow({ width: b.width || 1360, height: b.height || 880, minWidth: 420, minHeight: 520, show: false, backgroundColor: '#050707', title: 'Forgeboard', icon: path.join(__dirname, 'build/icon.png'), webPreferences: { ...web, preload: path.join(__dirname, 'preload.js') } });
   if (b.max) win.maximize();
   lock(win); win.loadURL('forge://app/index.html');
   win.once('ready-to-show', () => { if (resume?.min) win.minimize(); else if (resume && !resume.front) win.showInactive(); else win.show(); if (splash) { splash.destroy(); splash = null; } });

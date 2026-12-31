@@ -9,7 +9,7 @@ class Bridge {
     this.server = http.createServer((q, s) => {
       const out = (c, x) => { s.writeHead(c, { 'content-type': 'application/json' }); s.end(JSON.stringify(x)); };
       if (q.method !== 'POST' || !good(q.headers.authorization)) return out(403, { error: 'Not allowed' });
-      const who = q.headers['x-forgeboard-client'] === 'chatgpt' ? 'chatgpt' : 'claude'; if (!this.allowed(who)) return out(403, { error: `Forgeboard is open, but its ${who === 'chatgpt' ? 'ChatGPT' : 'Claude'} switch is off. Ask the person to turn it on in Forgeboard, on the Home screen.` });
+      const who = q.headers['x-forgeboard-client'] === 'chatgpt' ? 'chatgpt' : 'claude'; if (!this.allowed(who)) return out(403, { error: `Forgeboard is open, but its ${who === 'chatgpt' ? 'ChatGPT' : 'Claude'} switch is off. Ask the person to turn it on in Forgeboard, in Settings.` });
       let n = 0; const parts = []; q.on('data', d => { n += d.length; if (n > 4e6) { out(413, { error: 'That is too much at once. Send less.' }); q.destroy(); } else parts.push(d); });
       q.on('end', async () => { if (n > 4e6) return; let b; try { b = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch (e) { return out(400, { error: 'Bad request' }); }
         if (q.url === '/tools') return out(200, { tools: this.list() });
