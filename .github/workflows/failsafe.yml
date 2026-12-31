@@ -1,0 +1,39 @@
+name: Failsafe test
+on: { push: { branches: [failsafe-test] } }
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - shell: bash
+        run: |
+          npm run addon
+          node -e "const f=require('fs'),p=require('./package.json');p.build.publish={provider:'generic',url:'http://127.0.0.1:8099'};p.build.compression='store';f.writeFileSync('package.json',JSON.stringify(p,null,2))"
+          b() { npx electron-builder --win nsis --x64 --publish never -c.extraMetadata.version=$1 -c.directories.output=o$1 >/dev/null; ls o$1/*.exe; }
+          b 1.4.2; b 99.0.0; b 99.2.0
+          sed -i '1i throw Error("broken on purpose");' main.js; b 99.1.0
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = "$env:LOCALAPPDATA\Programs\forgeboard\Forgeboard.exe"; $data = "$env:APPDATA\Forgeboard"
+          function Window { Get-Process Forgeboard -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Forgeboard' }
+          function Ver { if (Test-Path $exe) { (Get-Item $exe).VersionInfo.ProductVersion } }
+          function Put($v) { Copy-Item "o$v/Forgeboard-Setup-$v.exe*" feed/; Copy-Item "o$v/latest.yml" feed/ -Force; $script:c = [Diagnostics.Stopwatch]::StartNew(); Write-Host "PUT $v" }
+          function Log { if (Test-Path "$data\rescue\log.txt") { Get-Content "$data\rescue\log.txt" | ForEach-Object { Write-Host "LOG $_" } } }
+          function Expect($text, $max, [scriptblock]$t) { while (!(& $t)) { if ($c.Elapsed.TotalSeconds -gt $max) { Log; Get-Process Forgeboard -ErrorAction SilentlyContinue | Format-Table Id, MainWindowTitle | Out-Host; throw "FAILED: $text (version $(Ver))" }; Start-Sleep 1 }; Write-Host "PASS $text, $([int]$c.Elapsed.TotalSeconds)s" }
+          New-Item -ItemType Directory -Force feed, $data | Out-Null; Set-Content "$data/app.json" '{"claude":true}'
+          $server = Start-Process node 'tools/serve.js feed 8099' -PassThru -NoNewWindow
+          Start-Process (Resolve-Path o1.4.2/Forgeboard-Setup-1.4.2.exe).Path '/S' -Wait; Start-Process $exe
+          $c = [Diagnostics.Stopwatch]::StartNew(); Expect 'opens' 60 { Window }; Start-Sleep 5
+          Put 99.0.0; Expect 'good version arrives' 150 { (Ver) -like '99.0.0*' -and (Window) }; Start-Sleep 60
+          if (!((Ver) -like '99.0.0*' -and (Window))) { Log; throw 'A good version was rolled back' }
+          node tools/check-addon.js claude/server/index.js; if ($LASTEXITCODE -ne 0) { throw 'Claude lost' }
+          Put 99.1.0; Expect 'broken version installs' 150 { (Ver) -like '99.1.0*' }; Expect 'working version is back' 240 { (Ver) -like '99.0.0*' -and (Window) }; Start-Sleep 25
+          if (!((Ver) -like '99.0.0*' -and (Window))) { Log; throw 'It took the broken version again' }
+          node tools/check-addon.js claude/server/index.js; if ($LASTEXITCODE -ne 0) { throw 'Claude lost' }
+          Put 99.2.0; Expect 'next good version arrives' 150 { (Ver) -like '99.2.0*' -and (Window) }; Start-Sleep 5; Log
+          Stop-Process -Name Forgeboard -Force; Stop-Process $server.Id -Force
