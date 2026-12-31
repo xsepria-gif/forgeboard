@@ -1,0 +1,12 @@
+name: Spawn test
+on: { push: { branches: [spawn-test] } }
+jobs:
+  t:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          node try.js
+          Start-Sleep 12; Get-ChildItem out | ForEach-Object { "RESULT $($_.Name) $(Get-Content $_)" }
