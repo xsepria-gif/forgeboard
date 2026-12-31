@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, Menu } = require('electron');
+const { clipboard, app, BrowserWindow, ipcMain, dialog, shell, protocol, net, Menu } = require('electron');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url'), { Store } = require('./store'), { Bridge } = require('./bridge'), claude = require('./claude/tools');
 
 app.setAppUserModelId('app.forgeboard.desktop');
@@ -101,7 +101,7 @@ on('image-get', id => { const f = store.image(id); return f ? fs.readFileSync(f)
 on('reply', (n, r) => { asks.get(n)?.({ text: String(r?.text ?? ''), error: !!r?.error }); });
 on('link-state', () => ({ on: !!readPrefs().claude }));
 on('link', async v => { if (v) await bridge().start(); else link?.stop(); savePrefs({ claude: !!v }); return { on: !!v }; });
-on('addon', async open => { const f = addonFile(); if (!open) { shell.showItemInFolder(f); return ''; } return shell.openPath(f); });
+on('addon', async open => { const f = addonFile(); if (!open) { shell.showItemInFolder(f); return; } clipboard.writeText(f); });
 on('backup', label => store.backup(String(label)));
 on('notice', () => { if (win && !win.isFocused()) win.flashFrame(true); });
 on('info', () => ({ version: app.getVersion(), status, updatedFrom: readPrefs().updatedFrom || '', backups: store.list() }));
