@@ -1,7 +1,7 @@
 {
   "name": "forgeboard",
   "productName": "Forgeboard",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Plan any game one system at a time.",
   "author": "Forgeboard",
   "private": true,
@@ -30,6 +30,7 @@
       "store.js",
       "bridge.js",
       "chatgpt.js",
+      "live.js",
       "preload.js",
       "claude/tools.js",
       "ui/**/*",

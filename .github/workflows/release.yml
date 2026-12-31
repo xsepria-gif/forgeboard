@@ -31,6 +31,8 @@ jobs:
           node -e "const f=require('fs'),p=require('./package.json'),[owner,repo]=process.env.GITHUB_REPOSITORY.split('/');p.build.publish={provider:'github',owner,repo,releaseType:'release'};f.writeFileSync('package.json',JSON.stringify(p,null,2))"
           npm run addon
           npx electron-builder --win nsis --x64 --publish never
+          # A pretend newer version, only used to test live updates below. It is never published.
+          npx electron-builder --win nsis --x64 --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=next
       # Install it on real Windows and make sure it opens. A version that fails here is never published.
       - if: steps.v.outputs.new == 'true'
         shell: pwsh
@@ -81,6 +83,27 @@ jobs:
           Setup $setup '--updated /S'
           Check "$dir\Forgeboard.exe"
           if (Test-Path $normal) { throw 'The update moved the app to the normal folder' }
+          Write-Host '4. A new version appears while the app is open'
+          $exe = "$dir\Forgeboard.exe"
+          New-Item -ItemType Directory -Force feed | Out-Null; Copy-Item dist/latest.yml feed/
+          $server = Start-Process node 'tools/serve.js feed 8099' -PassThru -NoNewWindow
+          $yml = "$dir\resources\app-update.yml"
+          Set-Content $yml "provider: generic`nurl: http://127.0.0.1:8099`nupdaterCacheDirName: forgeboard-updater"
+          Set-Content "$env:FORGEBOARD_DATA/app.json" '{}'
+          Start-Process $exe; Start-Sleep 45
+          $was = Get-Process Forgeboard | Where-Object MainWindowTitle -eq 'Forgeboard'
+          if (!$was) { throw 'The app closed by itself with nothing new' }
+          Copy-Item next/Forgeboard-Setup-99.0.0.exe* feed/; Copy-Item next/latest.yml feed/ -Force
+          $clock = [Diagnostics.Stopwatch]::StartNew(); $ok = $false
+          while ($clock.Elapsed.TotalSeconds -lt 240) {
+            Start-Sleep 1
+            $now = Get-Process Forgeboard -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Forgeboard'
+            if ($now -and $now.Id -ne $was.Id -and (Get-Item $exe).VersionInfo.ProductVersion.StartsWith('99.')) { $ok = $true; break }
+          }
+          Get-Content "$env:FORGEBOARD_DATA/app.json"
+          if (!$ok) { throw 'The open app did not update itself' }
+          Write-Host "OK: updated while open and reopened by itself in $([int]$clock.Elapsed.TotalSeconds) seconds"
+          Stop-Process -Name Forgeboard -Force; Stop-Process $server.Id -Force
       # Publish the exact files that were just tested. They stay private until every one is uploaded.
       - if: steps.v.outputs.new == 'true'
         shell: bash

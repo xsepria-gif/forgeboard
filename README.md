@@ -9,7 +9,7 @@ A Windows app that plans a game one system at a time. It works offline, and boar
 2. Run `npm test`.
 3. Raise `version` in `package.json` and push to `main`.
 
-GitHub then builds the app, installs and opens it on Windows as a check, and publishes it. Every installed copy picks it up the next time it opens.
+GitHub then builds the app, installs and opens it on Windows as a check, and publishes it. Every installed copy picks it up the next time it opens. A copy that is already open checks GitHub every 30 seconds (`live.js`), downloads the new version and restarts into it.
 
 ## Rules to keep
 - Saved boards must always open in newer versions. Never rename the keys in `store.js`.

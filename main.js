@@ -1,5 +1,5 @@
-const { clipboard, app, BrowserWindow, ipcMain, dialog, shell, protocol, net, Menu } = require('electron');
-const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url'), { Store } = require('./store'), { Bridge } = require('./bridge'), claude = require('./claude/tools'), gpt = require('./chatgpt');
+const { clipboard, app, BrowserWindow, ipcMain, dialog, shell, protocol, net, Menu, powerMonitor } = require('electron');
+const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url'), { Store } = require('./store'), { Bridge } = require('./bridge'), claude = require('./claude/tools'), gpt = require('./chatgpt'), { Live, latest } = require('./live');
 
 app.setAppUserModelId('app.forgeboard.desktop');
 if (process.env.FORGEBOARD_DATA) app.setPath('userData', process.env.FORGEBOARD_DATA);
@@ -24,20 +24,33 @@ function setupUpdater() {
   return true;
 }
 const after = (ms, v) => new Promise(r => setTimeout(() => r(v), ms));
-async function updateNow(wait) {
+async function updateNow(wait, auto) {
   tell('checking', 'Checking for updates');
   let r; try { r = await Promise.race([updater.checkForUpdates(), after(wait, 'slow')]); } catch (e) { tell('error', 'Could not check for updates. You may be offline.'); return false; }
   if (r === 'slow') { tell('error', 'The update check took too long. It will try again next time.'); return false; }
   if (!r?.isUpdateAvailable) { tell('latest', 'You have the newest version.'); return false; }
   const v = r.updateInfo.version, tries = readPrefs().tried?.[v] || 0;
   // If an update did not take twice, stop trying by itself so the app always opens.
-  if (splash && tries >= 2) { tell('stuck', `Version ${v} did not install by itself. Press Check for updates to try again.`); return false; }
+  if (auto && tries >= 2) { tell('stuck', `Version ${v} did not install by itself. Press Check for updates to try again.`); return false; }
   try { await updater.downloadUpdate(); } catch (e) { tell('error', 'The update did not finish downloading. It will try again next time.'); return false; }
   savePrefs({ tried: { [v]: tries + 1 } }); store.backup(`before ${v}`);
   tell('installing', `Installing version ${v}`);
   return true;
 }
 
+// While the app is open: notice a new version, download it, and restart into it straight away.
+let live = null, resume = null;
+function watch() {
+  let feed; try { const y = fs.readFileSync(path.join(process.resourcesPath, 'app-update.yml'), 'utf8'), g = k => new RegExp(`^${k}: ['"]?([^'"\\r\\n]+)`, 'm').exec(y)?.[1]; feed = { provider: g('provider'), owner: g('owner'), repo: g('repo'), url: g('url') }; } catch (e) { return; }
+  live = new Live({ now: app.getVersion(), look: () => latest(net, feed), found: async v => {
+    if (['checking', 'downloading', 'installing'].includes(status.state)) return false;
+    if (status.state === 'ready') return true;
+    if ((readPrefs().tried?.[v] || 0) >= 2) { tell('stuck', `Version ${v} did not install by itself. Press Check for updates to try again.`); return true; }
+    if (await updateNow(20000, true) !== true) return false;
+    tell('ready', `Version ${v} is ready.`, { live: true, version: v }); return true;
+  } }).start();
+  win?.on('focus', () => live.nudge()); powerMonitor.on('resume', () => live.nudge());
+}
 function openSplash() {
   splash = new BrowserWindow({ width: 420, height: 250, frame: false, resizable: false, show: false, backgroundColor: '#191919', icon: path.join(__dirname, 'build/icon.png'), webPreferences: { ...web, preload: path.join(__dirname, 'preload.js') } });
   lock(splash); splash.once('ready-to-show', () => splash?.show()); return splash.loadURL('forge://app/splash.html');
@@ -48,7 +61,7 @@ function openMain() {
   win = new BrowserWindow({ width: b.width || 1360, height: b.height || 880, minWidth: 420, minHeight: 520, show: false, backgroundColor: '#191919', title: 'Forgeboard', icon: path.join(__dirname, 'build/icon.png'), webPreferences: { ...web, preload: path.join(__dirname, 'preload.js') } });
   if (b.max) win.maximize();
   lock(win); win.loadURL('forge://app/index.html');
-  win.once('ready-to-show', () => { win.show(); if (splash) { splash.destroy(); splash = null; } });
+  win.once('ready-to-show', () => { if (resume?.min) win.minimize(); else if (resume && !resume.front) win.showInactive(); else win.show(); if (splash) { splash.destroy(); splash = null; } });
   win.webContents.on('context-menu', (e, p) => { if (p.isEditable || p.selectionText) Menu.buildFromTemplate([...(p.isEditable ? [{ role: 'cut' }] : []), { role: 'copy' }, ...(p.isEditable ? [{ role: 'paste' }] : []), { role: 'selectAll' }]).popup(); });
   // Let the page finish saving before the window goes away.
   win.on('close', e => {
@@ -75,11 +88,14 @@ app.whenReady().then(async () => {
   if (P.version && P.version !== app.getVersion()) savePrefs({ tried: {}, updatedFrom: P.version });
   if (P.backup !== today) { try { store.backup('daily'); } catch (e) {} savePrefs({ backup: today }); }
   savePrefs({ version: app.getVersion() });
-  if (setupUpdater()) { await openSplash(); let skip; const skipped = new Promise(r => skip = r); ipcMain.once('skip-update', () => skip('skip')); const r = await Promise.race([updateNow(9000), skipped]); if (r === true) { await after(700); updater.quitAndInstall(true, true); return; } }
-  openMain();
+  // Coming back from an update made while the app was open: go straight in, the way the window was.
+  if (P.resume) { savePrefs({ resume: null }); if (Date.now() - P.resume.at < 9e5) resume = P.resume; }
+  let skipped0 = false; const online = setupUpdater();
+  if (online && !resume) { await openSplash(); let skip; const skipped = new Promise(r => skip = r); ipcMain.once('skip-update', () => { skipped0 = true; skip('skip'); }); const r = await Promise.race([updateNow(9000, true), skipped]); if (r === true) { await after(700); updater.quitAndInstall(true, true); return; } }
+  openMain(); if (online && !skipped0) watch();
   if (readPrefs().claude || readPrefs().chatgpt) bridge().start().catch(() => {});
 });
-app.on('will-quit', () => link?.stop());
+app.on('will-quit', () => { link?.stop(); live?.stop(); });
 
 /* ---------- Claude and ChatGPT talk to the page through here ---------- */
 let link = null, asks = new Map(), askN = 0;
@@ -119,5 +135,5 @@ on('seen-update', () => savePrefs({ updatedFrom: '' }));
 on('open-data', () => shell.openPath(app.getPath('userData')));
 on('restore', n => { store.restore(n); });
 on('check', async () => { if (!updater) return; if (['checking', 'downloading', 'installing'].includes(status.state)) return; savePrefs({ tried: {} }); if (await updateNow(20000)) { closing = false; tell('ready', 'The update is ready.'); } });
-on('install', () => { if (status.state !== 'ready') return; ipcMain.once('flushed', () => { closing = true; updater.quitAndInstall(true, true); }); win.webContents.send('flush'); });
+on('install', () => { if (status.state !== 'ready') return; savePrefs({ resume: { at: Date.now(), min: win.isMinimized(), front: win.isFocused() }, bounds: { ...win.getNormalBounds(), max: win.isMaximized() } }); tell('installing', 'Restarting into the new version'); ipcMain.once('flushed', () => { closing = true; updater.quitAndInstall(true, true); }); win.webContents.send('flush'); });
 on('save-game', async (name, text) => { const r = await dialog.showSaveDialog(win, { title: 'Save game file', defaultPath: String(name).replace(/[^\w -]/g, '').trim().slice(0, 60) + '.forgeboard', filters: [{ name: 'Forgeboard game', extensions: ['forgeboard'] }] }); if (r.canceled) return false; fs.writeFileSync(r.filePath, text); return true; });

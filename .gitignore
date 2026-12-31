@@ -3,3 +3,6 @@ dist/
 claude/server/tools.js
 claude/icon.png
 build/*.mcpb
+next/
+feed/
+old/
