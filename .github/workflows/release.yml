@@ -19,7 +19,8 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           v=$(node -p "require('./package.json').version")
-          if gh release view "v$v" >/dev/null 2>&1; then echo "new=false" >> $GITHUB_OUTPUT; else echo "new=true" >> $GITHUB_OUTPUT; fi
+          echo "v=$v" >> $GITHUB_OUTPUT
+          if [ "$(gh release view "v$v" --json isDraft -q .isDraft 2>/dev/null)" = "false" ]; then echo "new=false" >> $GITHUB_OUTPUT; else echo "new=true" >> $GITHUB_OUTPUT; fi
       - if: steps.v.outputs.new == 'true'
         run: npm ci
       - if: steps.v.outputs.new == 'true'
@@ -43,6 +44,12 @@ jobs:
           Start-Sleep 25
           if (!(Get-Process Forgeboard -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Forgeboard')) { throw 'The app did not open its window' }
           Stop-Process -Name Forgeboard -Force
+      # Publish the exact files that were just tested. They stay private until every one is uploaded.
       - if: steps.v.outputs.new == 'true'
-        run: npx electron-builder --win nsis --x64 --publish always
-        env: { GH_TOKEN: "${{ github.token }}" }
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}", V: "${{ steps.v.outputs.v }}" }
+        run: |
+          for f in "dist/Forgeboard-Setup-$V.exe" "dist/Forgeboard-Setup-$V.exe.blockmap" dist/latest.yml; do test -s "$f"; done
+          gh release delete "v$V" --yes 2>/dev/null || true
+          gh release create "v$V" "dist/Forgeboard-Setup-$V.exe" "dist/Forgeboard-Setup-$V.exe.blockmap" dist/latest.yml --draft --target "$GITHUB_SHA" --title "Forgeboard $V" --notes "Download **Forgeboard-Setup-$V.exe** and run it. The app updates itself after that."
+          gh release edit "v$V" --draft=false --latest
