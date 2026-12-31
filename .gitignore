@@ -1,2 +1,5 @@
 node_modules/
 dist/
+claude/server/tools.js
+claude/icon.png
+build/*.mcpb

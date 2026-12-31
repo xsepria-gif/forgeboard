@@ -19,5 +19,5 @@ GitHub then builds the app, installs and opens it on Windows as a check, and pub
 ## Stages
 1. Done: app, saving, backups, game files, updates.
 2. Done: reading design docs without AI. Rules are in `ui/reader.js`, system packs in `tools/packs.txt` (run `node tools/build-packs.js` after editing).
-3. Claude connection.
+3. Done: Claude connection. The add-on is in `claude/`, the tool list in `claude/tools.js`, and what each tool does in `ui/claude.js`. New tools arrive with app updates, so the add-on only needs reinstalling if `claude/server/index.js` changes.
 4. ChatGPT connection.

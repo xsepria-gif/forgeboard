@@ -1,7 +1,7 @@
 {
   "name": "forgeboard",
   "productName": "Forgeboard",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Plan any game one system at a time.",
   "author": "Forgeboard",
   "private": true,
@@ -9,7 +9,8 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "build": "electron-builder --win nsis --x64 --publish never"
+    "build": "electron-builder --win nsis --x64 --publish never",
+    "addon": "node -e \"require('fs').copyFileSync('claude/tools.js','claude/server/tools.js');require('fs').copyFileSync('build/icon.png','claude/icon.png')\" && mcpb pack claude build/Forgeboard-for-Claude.mcpb"
   },
   "dependencies": {
     "electron-updater": "^6.8.0"
@@ -17,7 +18,8 @@
   "devDependencies": {
     "@fontsource/rubik": "^6.0.1",
     "electron": "45.8.3",
-    "electron-builder": "26.18.0"
+    "electron-builder": "26.18.0",
+    "@anthropic-ai/mcpb": "2.1.2"
   },
   "build": {
     "appId": "app.forgeboard.desktop",
@@ -25,7 +27,9 @@
     "files": [
       "main.js",
       "store.js",
+      "bridge.js",
       "preload.js",
+      "claude/tools.js",
       "ui/**/*",
       "build/icon.png"
     ],
@@ -46,6 +50,12 @@
       "runAfterFinish": true,
       "include": "build/installer.nsh"
     },
-    "publish": null
+    "publish": null,
+    "extraResources": [
+      {
+        "from": "build/Forgeboard-for-Claude.mcpb",
+        "to": "Forgeboard-for-Claude.mcpb"
+      }
+    ]
   }
 }

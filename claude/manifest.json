@@ -1,0 +1,13 @@
+{
+  "manifest_version": "0.3",
+  "name": "forgeboard",
+  "display_name": "Forgeboard",
+  "version": "1.0.0",
+  "description": "Lets Claude read and update your Forgeboard game plans.",
+  "long_description": "Works with the Forgeboard app on this PC. Claude can read your boards, find the next system to build, save your answers and tick to-dos. Forgeboard asks you before changes are made, and every change can be undone.",
+  "author": { "name": "Forgeboard" },
+  "icon": "icon.png",
+  "server": { "type": "node", "entry_point": "server/index.js", "mcp_config": { "command": "node", "args": ["${__dirname}/server/index.js"], "env": {} } },
+  "tools_generated": true,
+  "compatibility": { "platforms": ["win32"], "runtimes": { "node": ">=18.0.0" } }
+}

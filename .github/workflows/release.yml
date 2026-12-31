@@ -29,6 +29,7 @@ jobs:
         shell: bash
         run: |
           node -e "const f=require('fs'),p=require('./package.json'),[owner,repo]=process.env.GITHUB_REPOSITORY.split('/');p.build.publish={provider:'github',owner,repo,releaseType:'release'};f.writeFileSync('package.json',JSON.stringify(p,null,2))"
+          npm run addon
           npx electron-builder --win nsis --x64 --publish never
       # Install it on real Windows and make sure it opens. A version that fails here is never published.
       - if: steps.v.outputs.new == 'true'
@@ -45,8 +46,14 @@ jobs:
             if (!$got.StartsWith($env:V)) { throw "Wrong version $got in $exe" }
             $n = (Entries).Count; if ($n -ne 1) { throw "Expected one installed copy, found $n" }
             $env:FORGEBOARD_DATA = "$env:RUNNER_TEMP/fb"
+            New-Item -ItemType Directory -Force $env:FORGEBOARD_DATA | Out-Null
+            Set-Content "$env:FORGEBOARD_DATA/app.json" '{"claude":true}'
             Start-Process $exe; Start-Sleep 20
             if (!(Get-Process Forgeboard -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'Forgeboard')) { throw 'The app did not open its window' }
+            $addon = Join-Path (Split-Path $exe) 'resources/Forgeboard-for-Claude.mcpb'
+            if (!(Test-Path $addon)) { throw 'The Claude add-on is missing' }
+            Remove-Item -Recurse -Force addon -ErrorAction SilentlyContinue; Copy-Item $addon addon.zip; Expand-Archive addon.zip addon -Force
+            node tools/check-addon.js addon/server/index.js; if ($LASTEXITCODE -ne 0) { throw 'Claude could not reach the app' }
             Stop-Process -Name Forgeboard -Force; Start-Sleep 2; Write-Host "OK: $exe $got"
           }
           $normal = "$env:LOCALAPPDATA/Programs/forgeboard/Forgeboard.exe"

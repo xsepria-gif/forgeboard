@@ -1,5 +1,5 @@
 const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, Menu } = require('electron');
-const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url'), { Store } = require('./store');
+const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url'), { Store } = require('./store'), { Bridge } = require('./bridge'), claude = require('./claude/tools');
 
 app.setAppUserModelId('app.forgeboard.desktop');
 if (process.env.FORGEBOARD_DATA) app.setPath('userData', process.env.FORGEBOARD_DATA);
@@ -77,7 +77,18 @@ app.whenReady().then(async () => {
   savePrefs({ version: app.getVersion() });
   if (setupUpdater()) { await openSplash(); let skip; const skipped = new Promise(r => skip = r); ipcMain.once('skip-update', () => skip('skip')); const r = await Promise.race([updateNow(9000), skipped]); if (r === true) { await after(700); updater.quitAndInstall(true, true); return; } }
   openMain();
+  if (readPrefs().claude) bridge().start().catch(() => {});
 });
+app.on('will-quit', () => link?.stop());
+
+/* ---------- the Claude add-on talks to the page through here ---------- */
+let link = null, asks = new Map(), askN = 0;
+const bridge = () => link ||= new Bridge(app.getPath('userData'), (tool, args) => new Promise((ok, no) => {
+  if (!win || win.isDestroyed()) return no(Error('Forgeboard is still starting. Try again in a moment.'));
+  const n = ++askN, t = setTimeout(() => { asks.delete(n); no(Error('Forgeboard did not answer in time. Try again.')); }, 50000);
+  asks.set(n, r => { clearTimeout(t); asks.delete(n); ok(r); }); win.webContents.send('ask', n, tool, args);
+}), () => claude.tools);
+const addonFile = () => app.isPackaged ? path.join(process.resourcesPath, 'Forgeboard-for-Claude.mcpb') : path.join(__dirname, 'build', 'Forgeboard-for-Claude.mcpb');
 
 /* ---------- what the page is allowed to ask for ---------- */
 const own = e => { if (!e.senderFrame?.url.startsWith('forge://app/')) throw Error('Not allowed'); };
@@ -87,6 +98,12 @@ on('set', (k, v) => store.set(k, v));
 on('del', k => store.del(k));
 on('image-add', (bytes, type) => store.addImage(Buffer.from(bytes), type));
 on('image-get', id => { const f = store.image(id); return f ? fs.readFileSync(f) : null; });
+on('reply', (n, r) => { asks.get(n)?.({ text: String(r?.text ?? ''), error: !!r?.error }); });
+on('link-state', () => ({ on: !!readPrefs().claude }));
+on('link', async v => { if (v) await bridge().start(); else link?.stop(); savePrefs({ claude: !!v }); return { on: !!v }; });
+on('addon', async open => { const f = addonFile(); if (!open) { shell.showItemInFolder(f); return ''; } return shell.openPath(f); });
+on('backup', label => store.backup(String(label)));
+on('notice', () => { if (win && !win.isFocused()) win.flashFrame(true); });
 on('info', () => ({ version: app.getVersion(), status, updatedFrom: readPrefs().updatedFrom || '', backups: store.list() }));
 on('seen-update', () => savePrefs({ updatedFrom: '' }));
 on('open-data', () => shell.openPath(app.getPath('userData')));
