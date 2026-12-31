@@ -5,7 +5,8 @@ const SCRIPT = String.raw`
 $ErrorActionPreference = 'SilentlyContinue'
 $exe = $env:FB_EXE; $dir = $env:FB_DIR; $new = $env:FB_NEW; $old = $env:FB_OLD; $setup = Join-Path $dir 'setup.exe'
 function Log($t) { Add-Content (Join-Path $dir 'log.txt') "$(Get-Date -Format s) $t" }
-function Version($f) { [string](Get-Item $f).VersionInfo.ProductVersion }
+# The dot at the end keeps 1.4.2 apart from 1.4.20, and works for 1.4.2 as well as 1.4.2.0.
+function Version($f) { $v = [string](Get-Item $f).VersionInfo.ProductVersion; if ($v) { $v.Trim() + '.' } }
 function Opened { (Get-Content (Join-Path $dir 'opened.txt') -Raw).Trim() -eq $new }
 Log "Installing $new over $old"
 for ($i = 0; $i -lt 180 -and !(Opened) -and !(Version $exe).StartsWith("$new."); $i++) { Start-Sleep 1 }
