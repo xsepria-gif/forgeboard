@@ -28,9 +28,10 @@ module.exports = {
   arm({ root, exe, old, next, cached, url }) {
     const d = box(root); fs.mkdirSync(d, { recursive: true }); fs.rmSync(path.join(d, 'opened.txt'), { force: true });
     try { fs.copyFileSync(cached, path.join(d, 'setup.exe')); } catch (e) {}
-    const f = path.join(d, 'rescue.ps1'); fs.writeFileSync(f, SCRIPT);
+    fs.writeFileSync(path.join(d, 'rescue.ps1'), SCRIPT);
     if (process.platform !== 'win32') return null;
-    const p = spawn(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32\\WindowsPowerShell\\v1.0\\powershell.exe'), ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', f], { detached: true, windowsHide: true, stdio: 'ignore', cwd: d, env: { ...process.env, FB_EXE: exe, FB_DIR: d, FB_NEW: next, FB_OLD: old, FB_URL: url } });
+    // Started through cmd so it keeps running after the app closes. PowerShell started detached exits at once without a word.
+    const sys = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32'), p = spawn(path.join(sys, 'cmd.exe'), ['/d', '/c', 'start', '/b', '', path.join(sys, 'WindowsPowerShell\\v1.0\\powershell.exe'), '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', 'rescue.ps1'], { windowsHide: true, stdio: 'ignore', cwd: d, env: { ...process.env, FB_EXE: exe, FB_DIR: d, FB_NEW: next, FB_OLD: old, FB_URL: url } });
     p.on('error', () => {}); p.unref(); return p;
   },
   opened(root, v) { const d = box(root); if (fs.existsSync(d)) fs.writeFileSync(path.join(d, 'opened.txt'), v); },
